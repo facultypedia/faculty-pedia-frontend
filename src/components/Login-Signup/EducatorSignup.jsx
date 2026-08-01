@@ -31,7 +31,7 @@ const EXAM_SUBJECTS = {
 const SPECIALIZATION_OPTIONS = ["IIT-JEE", "NEET", "CBSE"];
 
 const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
-const STRONG_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+const MIN_PASSWORD_LENGTH = 8;
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
 const OTP_COOLDOWN_SECONDS = 60;
 
@@ -238,9 +238,8 @@ const EducatorSignup = () => {
         stepErrors.email = "Please enter a valid Gmail address";
 
       if (!formData.password) stepErrors.password = "Password is required";
-      else if (!STRONG_PASSWORD_REGEX.test(formData.password))
-        stepErrors.password =
-          "Min 8 characters with an uppercase letter, lowercase letter, and a number";
+      else if (formData.password.length < MIN_PASSWORD_LENGTH)
+        stepErrors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
 
       if (formData.password !== formData.confirmPassword)
         stepErrors.confirmPassword = "Passwords do not match";
@@ -616,7 +615,7 @@ const EducatorSignup = () => {
               value={formData.password}
               onChange={handleInputChange}
               className={`${inputBaseClass(Boolean(errors.password))} pr-10`}
-              placeholder="e.g. Naveen25"
+              placeholder="Min 8 characters"
             />
             <button
               type="button"
@@ -680,8 +679,7 @@ const EducatorSignup = () => {
       </div>
 
       <p className="text-xs text-slate-500 dark:text-gray-400 -mt-2">
-        Must be at least 8 characters with an uppercase letter, a lowercase
-        letter, and a number.
+        Must be at least {MIN_PASSWORD_LENGTH} characters.
       </p>
     </div>
   );
