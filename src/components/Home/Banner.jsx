@@ -62,7 +62,7 @@ const Banner = () => {
 export const banners = [
   {
     image: "/images/Banner/2.png",
-    title: "Meet your favorite educators",
+    title: "Meet your favourite educators",
     subtitle:
       "Join live classes and webinars with top educators to enhance your learning experience",
   },

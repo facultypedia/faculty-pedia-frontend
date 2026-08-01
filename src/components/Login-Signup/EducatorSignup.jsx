@@ -75,6 +75,15 @@ const EducatorSignup = () => {
     confirmPassword: "",
   });
 
+  const educatorDashboardUrl = (
+    process.env.NEXT_PUBLIC_EDUCATOR_DASHBOARD_URL ||
+    (process.env.NODE_ENV === "production"
+      ? "https://educator.facultypedia.com"
+      : "http://localhost:3001")
+  )
+    .trim()
+    .replace(/\/+$/, "");
+
   const steps = [
     { id: 1, title: "Basic Info", icon: LuUser },
     { id: 2, title: "Teaching Info", icon: LuSchool },
@@ -348,15 +357,7 @@ const EducatorSignup = () => {
 
       toast.success("Account created! Please login to access your dashboard.");
 
-      const educatorDashboardBaseUrl = (
-        process.env.NEXT_PUBLIC_EDUCATOR_DASHBOARD_URL ||
-        (process.env.NODE_ENV === "production"
-          ? "https://educator.facultypedia.com"
-          : "http://localhost:3001")
-      )
-        .trim()
-        .replace(/\/+$/, "");
-      const dashboardLoginUrl = `${educatorDashboardBaseUrl}/login`;
+      const dashboardLoginUrl = `${educatorDashboardUrl}/login`;
 
       // Use window.location.href for cross-origin redirect to the dashboard app
       window.location.href = dashboardLoginUrl;
@@ -864,7 +865,7 @@ const EducatorSignup = () => {
                 <p className="text-sm text-[#4d6599] dark:text-gray-400">
                   Already have an account?{" "}
                   <Link
-                    href={`${process.env.NEXT_PUBLIC_EDUCATOR_DASHBOARD_URL}/login`}
+                    href={`${educatorDashboardUrl}/login`}
                     className="font-medium text-blue-600 hover:text-blue-700 hover:underline underline-offset-4 transition-colors"
                   >
                     Sign in
