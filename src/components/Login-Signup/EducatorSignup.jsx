@@ -224,9 +224,7 @@ const EducatorSignup = () => {
       }
 
       const fee = formData.payPerHourFee;
-      if (fee === "" || fee === null || typeof fee === "undefined") {
-        stepErrors.payPerHourFee = "Enter your pay-per-hour fee";
-      } else if (Number.isNaN(Number(fee)) || Number(fee) < 0) {
+      if (fee !== "" && (Number.isNaN(Number(fee)) || Number(fee) < 0)) {
         stepErrors.payPerHourFee = "Enter a valid fee amount";
       }
     }
@@ -548,7 +546,10 @@ const EducatorSignup = () => {
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[#0e121b] dark:text-gray-100 text-sm font-medium">
-            Your fee per hour (₹)
+            Your fee per hour (₹){" "}
+            <span className="text-slate-400 dark:text-gray-500 font-normal">
+              (optional)
+            </span>
           </span>
           <div className="relative group">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-600 transition-colors text-sm font-semibold">
