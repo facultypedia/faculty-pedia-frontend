@@ -24,7 +24,7 @@ const geistMono = Geist_Mono({
 export const metadata = {
   title: "Facultypedia - Educational Platform",
   description:
-    "Comprehensive educational platform for exams, classes, courses, webinars, and educators",
+    "Join largest community of educators - FacultyPedia",
 };
 
 export default function RootLayout({ children }) {
