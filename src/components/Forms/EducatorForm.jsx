@@ -126,7 +126,8 @@ const EducatorForm = () => {
     if (!formData.mobileNumber.trim())
       newErrors.mobileNumber = "Mobile number is required";
     if (!formData.email.trim()) newErrors.email = "Email is required";
-    if (!formData.bio.trim()) newErrors.bio = "Bio is required";
+    if (formData.bio.trim() && formData.bio.trim().length < 20)
+      newErrors.bio = "Bio must be at least 20 characters";
     if (!formData.specialization)
       newErrors.specialization = "Specialization is required";
 

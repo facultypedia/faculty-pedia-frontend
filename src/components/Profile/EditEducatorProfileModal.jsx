@@ -114,9 +114,7 @@ const EditEducatorProfileModal = ({ isOpen, onClose, educatorData, onSave }) => 
       newErrors.mobileNumber = "Please enter a valid 10-digit mobile number";
     }
 
-    if (!formData.bio.trim()) {
-      newErrors.bio = "Bio is required";
-    } else if (formData.bio.trim().length < 10) {
+    if (formData.bio.trim() && formData.bio.trim().length < 10) {
       newErrors.bio = "Bio must be at least 10 characters long";
     }
 
