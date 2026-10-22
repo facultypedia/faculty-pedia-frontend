@@ -163,7 +163,7 @@ export const initiatePayment = async (paymentData, onSuccess, onFailure) => {
       order_id: orderData.orderId,
       name: "Facultypedia",
       description: `${paymentData.resourceType} Purchase`,
-      image: "/logo.png", // Add your logo path
+      image: "/logo/newlogo.png",
       prefill: {
         name: orderData.studentName || paymentData.studentInfo?.name || "",
         email: orderData.studentEmail || paymentData.studentInfo?.email || "",

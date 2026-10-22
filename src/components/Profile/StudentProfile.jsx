@@ -818,7 +818,7 @@ const StudentDashboard = ({
           <Link href="/" className="flex items-center gap-3 text-blue-600">
             <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center">
               <Image
-                src="/logo/finalLogo.png"
+                src="/logo/newlogo.png"
                 alt="Facultypedia Logo"
                 width={32}
                 height={32}

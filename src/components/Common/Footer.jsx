@@ -72,7 +72,7 @@ const Footer = () => {
             <div className="shrink-0 flex items-center justify-center mb-5">
               <Link href="/" className="flex items-center space-x-2 group">
                 <Image
-                  src={"/logo/finalLogo.png"}
+                  src={"/logo/newlogo.png"}
                   alt="Logo"
                   width={40}
                   height={40}

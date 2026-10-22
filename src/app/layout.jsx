@@ -25,13 +25,17 @@ export const metadata = {
   title: "Facultypedia - Educational Platform",
   description:
     "Join largest community of educators - FacultyPedia",
+  icons: {
+    icon: [{ url: "/logo/favicon.ico?v=2", type: "image/x-icon" }],
+    shortcut: "/logo/favicon.ico?v=2",
+    apple: "/logo/newlogo.png",
+  },
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
-        <link rel="icon" href="/logo/finalLogo.png" type="image/png" />
         <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
           rel="stylesheet"
