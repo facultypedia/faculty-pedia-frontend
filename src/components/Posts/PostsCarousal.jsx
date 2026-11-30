@@ -3,22 +3,17 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Autoplay } from "swiper/modules";
-import { postsData, getPostsByCategory } from "@/Data/Posts/posts.data";
+import { Autoplay } from "swiper/modules";
 import PostCard from "./PostCard";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "react-icons/ri";
 
 import "swiper/css";
-import "swiper/css/navigation";
 import { fetchIITJEEBlogs } from "../server/exams/iit-jee/routes";
 import Loading from "../Common/Loading";
 import CarouselFallback from "../Common/CarouselFallback";
 
 const PostCarousel = ({ subject = "All", specialization }) => {
   const [swiperRef, setSwiperRef] = useState(null);
-
-  // Get posts based on subject prop
-  // const filteredPosts = subject === 'All' ? postsData : getPostsByCategory(subject);
 
   const [filteredPosts, setData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -141,7 +136,7 @@ const PostCarousel = ({ subject = "All", specialization }) => {
           </button>
 
           <Swiper
-            modules={[Navigation, Autoplay]}
+            modules={[Autoplay]}
             onSwiper={setSwiperRef}
             spaceBetween={16}
             slidesPerView={1}

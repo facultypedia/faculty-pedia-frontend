@@ -14,9 +14,6 @@ import {
 import {
   User as UserIcon,
   BookOpen,
-  BarChart2,
-  Settings as SettingsIcon,
-  HelpCircle,
   LogOut,
   Bell,
   Loader2,
@@ -51,7 +48,7 @@ const Navbar = () => {
 
 
   const fetchNotifications = useCallback(
-    async ({ suppressUnread = false } = {}) => {
+    async () => {
       if (!userData?._id) {
         return;
       }
@@ -126,7 +123,7 @@ const Navbar = () => {
   };
 
   const handleNotificationRefresh = () => {
-    fetchNotifications({ suppressUnread: isNotificationOpen });
+    fetchNotifications();
   };
 
   const handleNotificationToggle = () => {
@@ -162,7 +159,7 @@ const Navbar = () => {
         markNotificationAsRead(userData._id, notificationId).catch((error) => {
           console.error("Failed to mark notification as read:", error);
           // Re-fetch to resync state if API call fails
-          fetchNotifications({ suppressUnread: true });
+          fetchNotifications();
         });
       }
 
@@ -203,7 +200,7 @@ const Navbar = () => {
       return;
     }
 
-    fetchNotifications({ suppressUnread: true });
+    fetchNotifications();
   }, [isNotificationOpen, isLoggedIn, userData?._id, fetchNotifications]);
 
   useEffect(() => {
@@ -267,8 +264,6 @@ const Navbar = () => {
         { name: "CBSE", href: "/exams/cbse" },
       ],
     },
-    // { name: 'Courses', href: '/courses' },
-    // { name: 'Webinars', href: '/webinars' },
     {
       name: "Educators",
       hasDropdown: true,
@@ -526,14 +521,6 @@ const Navbar = () => {
                           <UserIcon className="size-4 mr-2" /> Dashboard
                         </Link>
                       </DropdownItem>
-                      {/* <DropdownItem
-                        key="help"
-                        className={`${hoverExamDropdown}`}
-                      >
-                        <Link href="/help" className="flex items-center">
-                          <HelpCircle className="size-4 mr-2" /> Help & Support
-                        </Link>
-                      </DropdownItem> */}
                       <DropdownItem
                         className="hover:bg-red-200 transition-colors duration-200 rounded-md"
                         key="logout"
@@ -716,7 +703,7 @@ const Navbar = () => {
                   </div>
                 </div>
                 <Link
-                  href="/profile"
+                  href={`/profile/${userData.role}/${userData._id}`}
                   className="text-gray-700 dark:text-gray-200 hover:text-blue-600 hover:bg-white dark:hover:bg-gray-800 block px-3 py-2 rounded-md text-base font-medium transition-all duration-200"
                   onClick={() => setIsMenuOpen(false)}
                 >
@@ -724,24 +711,17 @@ const Navbar = () => {
                     <UserIcon className="size-4 mr-2" /> My Profile
                   </span>
                 </Link>
-                <Link
-                  href="/my-courses"
-                  className="text-gray-700 dark:text-gray-200 hover:text-blue-600 hover:bg-white dark:hover:bg-gray-800 block px-3 py-2 rounded-md text-base font-medium transition-all duration-200"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <span className="flex items-center">
-                    <BookOpen className="size-4 mr-2" /> My Courses
-                  </span>
-                </Link>
-                <Link
-                  href="/settings"
-                  className="text-gray-700 dark:text-gray-200 hover:text-blue-600 hover:bg-white dark:hover:bg-gray-800 block px-3 py-2 rounded-md text-base font-medium transition-all duration-200"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <span className="flex items-center">
-                    <SettingsIcon className="size-4 mr-2" /> Settings
-                  </span>
-                </Link>
+                {userData.role === "student" && (
+                  <Link
+                    href={`/profile/student/${userData._id}?tab=courses`}
+                    className="text-gray-700 dark:text-gray-200 hover:text-blue-600 hover:bg-white dark:hover:bg-gray-800 block px-3 py-2 rounded-md text-base font-medium transition-all duration-200"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <span className="flex items-center">
+                      <BookOpen className="size-4 mr-2" /> My Courses
+                    </span>
+                  </Link>
+                )}
                 <button
                   onClick={() => {
                     handleLogout();

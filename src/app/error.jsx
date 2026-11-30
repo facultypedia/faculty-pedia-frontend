@@ -135,7 +135,7 @@ export default function GlobalError({ error, reset }) {
             details about what you were doing when this error occurred.
           </p>
           <Link
-            href="/help"
+            href="/contact"
             className="inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-700"
           >
             Contact Support →

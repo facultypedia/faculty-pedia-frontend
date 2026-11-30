@@ -2,8 +2,6 @@
 import React, { useEffect, useState } from "react";
 import TestSeriesDetails from "@/components/TestSeries/TestSeriesDetails";
 import TestSeriesLoader from "@/components/others/testSeriesLoader";
-import AOS from "aos";
-import "aos/dist/aos.css";
 import { getTestSeriesBySlug, getTestSeriesById } from "@/components/server/test-series.route";
 import Banner from "@/components/Common/Banner";
 import Link from "next/link";
@@ -17,13 +15,6 @@ const TestSeriesDetailPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [testSeries, setTestSeries] = useState(null);
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    AOS.init({
-      duration: 1000,
-      once: true,
-    });
-  }, []);
 
   // Fetch test series details
   const fetchTestSeriesDetails = async () => {

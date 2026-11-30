@@ -232,7 +232,6 @@ const getDurationSeconds = (testData) => {
 const TestPanelPage = () => {
   const { slug } = useParams();
   const router = useRouter();
-  const [resultsPath, setResultsPath] = useState("/profile?tab=results");
   const [studentId, setStudentId] = useState(null);
   const [testData, setTestData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -259,15 +258,13 @@ const TestPanelPage = () => {
         const parsedStudentId = parsed?._id || parsed?.id;
         if (parsedStudentId) {
           setStudentId(parsedStudentId);
-          setResultsPath(`/profile/student/${parsedStudentId}?tab=results`);
           return;
         }
       }
     } catch (err) {
-      console.warn("Unable to derive profile results path", err);
+      console.warn("Unable to read student id", err);
     }
     setStudentId(null);
-    setResultsPath("/profile?tab=results");
   }, []);
 
   const loadQuestions = useCallback(async (testId) => {
@@ -296,15 +293,22 @@ const TestPanelPage = () => {
           // 1) Try loading as a direct test (slug or ObjectId)
           const looksLikeId = /^[a-fA-F0-9]{24}$/.test(slug);
           let directTest = null;
-          try {
-            directTest = await getTestBySlug(slug);
-          } catch (err) {
-            // ignore and fallback to id/series resolution
-          }
-
-          if (!directTest && looksLikeId) {
+          if (looksLikeId) {
             try {
               directTest = await getTestById(slug);
+            } catch (err) {
+              // ignore and fallback to slug/series resolution
+            }
+            if (!directTest) {
+              try {
+                directTest = await getTestBySlug(slug);
+              } catch (err) {
+                // ignore and proceed to series lookup
+              }
+            }
+          } else {
+            try {
+              directTest = await getTestBySlug(slug);
             } catch (err) {
               // ignore and proceed to series lookup
             }
@@ -401,13 +405,14 @@ const TestPanelPage = () => {
     };
   }, [slug]);
 
+  const timerRunning = secondsLeft > 0;
   useEffect(() => {
-    if (!secondsLeft || secondsLeft <= 0) return;
+    if (!timerRunning) return;
     const timer = setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [secondsLeft]);
+  }, [timerRunning]);
 
   const selectAnswer = useCallback((questionId, value) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));

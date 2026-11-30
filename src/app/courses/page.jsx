@@ -1,17 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import CourseCard from "@/components/Courses/CourseCard";
 import Loading from "@/components/Common/Loading";
 import { getAllCourses, getCoursesByEducator } from "@/components/server/course.routes";
 import { Search } from "lucide-react";
+import { isEducatorActive } from "@/utils/educatorStatus";
 
-const isEducatorActive = (educator) => {
-  if (!educator || typeof educator === "string") return true;
-  const status = (educator.status || "").toLowerCase();
-  return status !== "inactive" && status !== "disabled" && status !== "banned";
-};
+const SUBJECT_TABS = ["All", "Physics", "Chemistry", "Biology", "Mathematics"];
 
 const CoursesPage = () => {
   const searchParams = useSearchParams();
@@ -21,14 +18,10 @@ const CoursesPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [allCourses, setAllCourses] = useState([]);
-  const [filteredCourses, setFilteredCourses] = useState([]);
-  const [sortedCourses, setSortedCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sortOption, setSortOption] = useState("none");
   const [educatorName, setEducatorName] = useState("");
-
-  const subjects = ["All", "Physics", "Chemistry", "Biology", "Mathematics"];
 
   // Fetch courses on component mount (optionally filtered by educator)
   useEffect(() => {
@@ -62,7 +55,6 @@ const CoursesPage = () => {
           return isEducatorActive(edu);
         });
         setAllCourses(activeCourses);
-        setFilteredCourses(activeCourses);
       } catch (error) {
         console.error("Error fetching courses:", error);
         setError(error.message || "Failed to load courses");
@@ -74,25 +66,23 @@ const CoursesPage = () => {
     fetchCourses();
   }, [educatorId]);
 
-  // Filter courses when active tab changes
-  useEffect(() => {
+  // Filter courses by the active tab
+  const filteredCourses = useMemo(() => {
     if (activeTab === "All") {
-      setFilteredCourses(allCourses);
-    } else {
-      const filtered = allCourses.filter((course) => {
-        // Handle both array and string formats for subject field
-        if (Array.isArray(course.subject)) {
-          return course.subject.some(
-            (subj) => subj.toLowerCase() === activeTab.toLowerCase()
-          );
-        }
-        return course.subject?.toLowerCase() === activeTab.toLowerCase();
-      });
-      setFilteredCourses(filtered);
+      return allCourses;
     }
+    return allCourses.filter((course) => {
+      // Handle both array and string formats for subject field
+      if (Array.isArray(course.subject)) {
+        return course.subject.some(
+          (subj) => subj.toLowerCase() === activeTab.toLowerCase()
+        );
+      }
+      return course.subject?.toLowerCase() === activeTab.toLowerCase();
+    });
   }, [activeTab, allCourses]);
 
-  useEffect(() => {
+  const sortedCourses = useMemo(() => {
     const coursesToSort = [...filteredCourses];
 
     switch (sortOption) {
@@ -119,7 +109,7 @@ const CoursesPage = () => {
         break;
     }
 
-    setSortedCourses(coursesToSort);
+    return coursesToSort;
   }, [filteredCourses, sortOption]);
 
   // Debounce the search input before applying it to filtering
@@ -132,23 +122,81 @@ const CoursesPage = () => {
   }, [searchInput]);
 
   // Filter courses by search query
-  const searchFilteredCourses = sortedCourses.filter((course) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase();
-    const title = (course.title || "").toLowerCase();
-    const description = (course.description || "").toLowerCase();
-    const subjects = Array.isArray(course.subject)
-      ? course.subject.join(" ").toLowerCase()
-      : (course.subject || "").toLowerCase();
-    return (
-      title.includes(query) ||
-      description.includes(query) ||
-      subjects.includes(query)
-    );
-  });
+  const searchFilteredCourses = useMemo(
+    () =>
+      sortedCourses.filter((course) => {
+        if (!searchQuery.trim()) return true;
+        const query = searchQuery.toLowerCase();
+        const title = (course.title || "").toLowerCase();
+        const description = (course.description || "").toLowerCase();
+        const subjects = Array.isArray(course.subject)
+          ? course.subject.join(" ").toLowerCase()
+          : (course.subject || "").toLowerCase();
+        return (
+          title.includes(query) ||
+          description.includes(query) ||
+          subjects.includes(query)
+        );
+      }),
+    [sortedCourses, searchQuery]
+  );
+
+  const heroSection = (
+    <div className="relative w-full bg-white dark:bg-gray-900">
+      <div
+        className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7)), url("/images/Banner/1.png")',
+        }}
+      >
+        <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
+          <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
+            {educatorId ? (educatorName ? `${educatorName}'s Courses` : "Educator's Courses") : "Our Courses"}
+          </h1>
+          <h2 className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
+            {educatorId
+              ? `Browse courses by ${educatorName || "this educator"}. Discover their specialized curriculum.`
+              : "Explore comprehensive courses across multiple subjects. Learn from structured curriculum designed for success."}
+          </h2>
+
+          {/* Search Bar */}
+          <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
+            <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
+              <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
+                <Search className="h-5 w-5" />
+              </div>
+              <input
+                className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
+                placeholder="Search for courses, subjects, or topics..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+              <button
+                onClick={() => setSearchQuery(searchInput.trim())}
+                className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
+              >
+                Search
+              </button>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   if (loading) {
-    return <Loading />;
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
+        {heroSection}
+        <Loading
+          variant="card-grid"
+          count={6}
+          message="Loading Courses"
+          className="min-h-100"
+        />
+      </div>
+    );
   }
 
   if (error) {
@@ -187,54 +235,14 @@ const CoursesPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
       {/* Hero Section */}
-      <div className="relative w-full bg-white dark:bg-gray-900">
-        <div
-          className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7)), url("/images/Banner/1.png")',
-          }}
-        >
-          <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
-            <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
-              {educatorId ? (educatorName ? `${educatorName}'s Courses` : "Educator's Courses") : "Our Courses"}
-            </h1>
-            <h2 className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
-              {educatorId
-                ? `Browse courses by ${educatorName || "this educator"}. Discover their specialized curriculum.`
-                : "Explore comprehensive courses across multiple subjects. Learn from structured curriculum designed for success."}
-            </h2>
-
-            {/* Search Bar */}
-            <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
-              <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
-                <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
-                  <Search className="h-5 w-5" />
-                </div>
-                <input
-                  className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
-                  placeholder="Search for courses, subjects, or topics..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                />
-                <button
-                  onClick={() => setSearchQuery(searchInput.trim())}
-                  className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
-                >
-                  Search
-                </button>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
+      {heroSection}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Control Bar */}
         <div className="sticky top-0 z-40 -mx-4 md:mx-0 flex flex-col gap-4 bg-gray-50 dark:bg-gray-800/95 backdrop-blur-sm p-4 md:rounded-2xl md:bg-white dark:bg-gray-900 md:shadow-sm lg:flex-row lg:items-center lg:justify-between border-b md:border border-gray-200 dark:border-gray-700 transition-all mb-6">
           {/* Subject Pills */}
           <div className="flex gap-2 overflow-x-auto pb-1 lg:pb-0 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-            {subjects.map((subject) => (
+            {SUBJECT_TABS.map((subject) => (
               <button
                 key={subject}
                 onClick={() => setActiveTab(subject)}

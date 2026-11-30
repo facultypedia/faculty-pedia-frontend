@@ -87,44 +87,12 @@ const isStudentEnrolledInLiveClass = (liveClass, studentId) => {
 
 // ===================== Student CRUD =====================
 
-export const createStudent = async (studentData) => {
-  try {
-    const response = await API_CLIENT.post("/api/students", studentData);
-    return response.data;
-  } catch (error) {
-    console.error("Error creating student:", error);
-    throw error;
-  }
-};
-
-export const getStudents = async (params = {}) => {
-  try {
-    const response = await API_CLIENT.get("/api/students", { params });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching students:", error);
-    throw error;
-  }
-};
-
 export const getStudentById = async (studentId) => {
   try {
     const response = await API_CLIENT.get(`/api/students/${studentId}`);
     return extractPayload(response);
   } catch (error) {
     console.error("Error fetching student:", error);
-    throw error;
-  }
-};
-
-export const getStudentStatistics = async (studentId) => {
-  try {
-    const response = await API_CLIENT.get(
-      `/api/students/${studentId}/statistics`
-    );
-    return extractPayload(response);
-  } catch (error) {
-    console.error("Error fetching student statistics:", error);
     throw error;
   }
 };
@@ -195,30 +163,7 @@ export const updateStudentProfile = async (studentId, profileData) => {
   }
 };
 
-export const deleteStudent = async (studentId) => {
-  try {
-    const response = await API_CLIENT.delete(`/api/students/${studentId}`);
-    return response.data;
-  } catch (error) {
-    console.error("Error deleting student:", error);
-    throw error;
-  }
-};
-
 // ===================== Student Relationships =====================
-
-export const enrollInCourse = async (studentId, courseId) => {
-  try {
-    const response = await API_CLIENT.post(
-      `/api/students/${studentId}/enroll`,
-      { courseId }
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Error enrolling in course:", error);
-    throw error;
-  }
-};
 
 export const followEducator = async (studentId, educatorId) => {
   try {
@@ -248,28 +193,28 @@ export const unfollowEducator = async (studentId, educatorId) => {
   }
 };
 
-export const registerForWebinar = async (studentId, webinarId) => {
-  try {
-    const response = await API_CLIENT.post(
-      `/api/students/${studentId}/register-webinar`,
-      { webinarId }
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Error registering for webinar:", error);
-    throw error;
-  }
-};
-
-export const getStudentNotifications = async (studentId, params = {}) => {
+export const getStudentNotifications = async (
+  studentId,
+  params = {},
+  { includeUnreadCount = true } = {}
+) => {
   if (!studentId) {
     throw createHttpError(400, "Student ID is required");
   }
 
   try {
+    // An unread-only list without a type filter is counted server-side with the
+    // same filter as /unread-count, so its pagination total is the unread count.
+    const unreadFromList =
+      (params.unreadOnly === true || params.unreadOnly === "true") &&
+      !params.type;
+    const shouldFetchUnreadCount = !unreadFromList && includeUnreadCount;
+
     const [listResponse, unreadResponse] = await Promise.all([
       API_CLIENT.get(`/api/notifications/${studentId}`, { params }),
-      API_CLIENT.get(`/api/notifications/${studentId}/unread-count`),
+      shouldFetchUnreadCount
+        ? API_CLIENT.get(`/api/notifications/${studentId}/unread-count`)
+        : null,
     ]);
 
     const notificationsSource = listResponse?.data;
@@ -277,11 +222,18 @@ export const getStudentNotifications = async (studentId, params = {}) => {
       ? notificationsSource.notifications
       : [];
 
+    const unreadCount = unreadFromList
+      ? notificationsSource?.pagination?.totalNotifications ??
+        notifications.length
+      : shouldFetchUnreadCount
+      ? unreadResponse?.data?.unreadCount ?? 0
+      : 0;
+
     return {
       success: notificationsSource?.success ?? true,
       notifications,
       pagination: notificationsSource?.pagination ?? {},
-      unreadCount: unreadResponse?.data?.unreadCount ?? 0,
+      unreadCount,
     };
   } catch (error) {
     console.error("Error fetching student notifications:", error);
@@ -365,36 +317,6 @@ export const getCourseForStudent = async (studentId, courseIdentifier) => {
   }
 };
 
-// ===================== Student Filters =====================
-
-export const getStudentsBySpecialization = async (
-  specialization,
-  params = {}
-) => {
-  try {
-    const response = await API_CLIENT.get(
-      `/api/students/specialization/${specialization}`,
-      { params }
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching students by specialization:", error);
-    throw error;
-  }
-};
-
-export const getStudentsByClass = async (className, params = {}) => {
-  try {
-    const response = await API_CLIENT.get(`/api/students/class/${className}`, {
-      params,
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching students by class:", error);
-    throw error;
-  }
-};
-
 // ===================== Webinar helpers =====================
 
 export const getWebinarById = async (webinarId) => {
@@ -412,9 +334,13 @@ export const getWebinarById = async (webinarId) => {
   }
 };
 
-export const verifyWebinarAttendance = async (webinarId, studentId) => {
+export const verifyWebinarAttendance = async (
+  webinarId,
+  studentId,
+  preloadedWebinar = null
+) => {
   try {
-    const webinar = await getWebinarById(webinarId);
+    const webinar = preloadedWebinar ?? (await getWebinarById(webinarId));
 
     const enrolledList =
       webinar?.studentEnrolled || webinar?.enrolledStudents || [];
@@ -524,16 +450,6 @@ export const getEnrolledLiveClasses = async (studentId, params = {}) => {
 export const getUpcomingTestSeries = async (_studentId, params = {}) => {
   try {
     const response = await API_CLIENT.get("/api/test-series", { params });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching test series:", error);
-    throw error;
-  }
-};
-
-export const getTestSeriesForStudent = async (testSeriesId) => {
-  try {
-    const response = await API_CLIENT.get(`/api/test-series/${testSeriesId}`);
     return response.data;
   } catch (error) {
     console.error("Error fetching test series:", error);

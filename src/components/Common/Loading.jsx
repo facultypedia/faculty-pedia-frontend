@@ -1,6 +1,5 @@
 "use client";
 import React from "react";
-import PropTypes from "prop-types";
 
 /*
   Reusable Loading Component
@@ -135,14 +134,4 @@ const Loading = ({
   );
 };
 
-Loading.propTypes = {
-  variant: PropTypes.oneOf(["spinner", "card-grid", "text"]),
-  count: PropTypes.number,
-  message: PropTypes.string,
-  className: PropTypes.string,
-  tight: PropTypes.bool,
-  spinnerSize: PropTypes.number,
-};
-
 export default Loading;
-export { Spinner, CardSkeleton };

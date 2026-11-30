@@ -29,8 +29,6 @@ const EducatorCard = ({ educator }) => {
     specialization,
     subject,
     rating,
-    reviewCount,
-    status,
   } = educator;
 
   // Normalize educator data for display
@@ -106,8 +104,6 @@ const EducatorCard = ({ educator }) => {
   const ratingAverage =
     typeof rating?.average === "number" ? rating.average : 4.5;
 
-  const ratingCount = rating?.count ?? reviewCount ?? 0;
-
   return (
     <div className=" group relative flex flex-col rounded-2xl bg-white dark:bg-gray-900 p-5 shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)] h-full">
       {/* Profile Section */}
@@ -123,12 +119,6 @@ const EducatorCard = ({ educator }) => {
               onError={() => setProfileImageUrl(EDUCATOR_FALLBACK_IMAGE)}
             />
           </div>
-          {/* <span
-            className={`absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-white shadow-sm ${
-              status === "active" ? "bg-green-500" : "bg-gray-400"
-            }`}
-            title={status === "active" ? "Online" : "Offline"}
-          /> */}
         </div>
         <div className="text-center">
           <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 transition-colors">
@@ -200,4 +190,4 @@ const EducatorCard = ({ educator }) => {
   );
 };
 
-export default EducatorCard;
+export default React.memo(EducatorCard);

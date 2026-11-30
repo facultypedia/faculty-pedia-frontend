@@ -96,10 +96,14 @@ const MessagesTab = ({ studentId, followingEducators = [] }) => {
 				setLoading(true);
 				setError(null);
 
-				const response = await getStudentNotifications(studentId, {
-					limit: 100,
-					type: "broadcast_message",
-				});
+				const response = await getStudentNotifications(
+					studentId,
+					{
+						limit: 100,
+						type: "broadcast_message",
+					},
+					{ includeUnreadCount: false },
+				);
 
 				if (!isMounted) {
 					return;

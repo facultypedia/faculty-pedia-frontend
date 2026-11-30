@@ -3,20 +3,17 @@ import React, { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import UpcomingWebinarCard from "@/components/Webinars/UpcomingWebinarCard";
 import Loading from "@/components/Common/Loading";
-import AOS from "aos";
-import "aos/dist/aos.css";
+import { initAOS } from "@/lib/aos";
 import { Search } from "lucide-react";
 
 // API functions
 import { fetchAllWebinars } from "@/components/server/exams/iit-jee/routes";
 import { getWebinarsByEducator } from "@/components/server/webinars.routes";
 import ShareButton from "@/components/Common/ShareButton";
+import { isEducatorActive } from "@/utils/educatorStatus";
 
-const isEducatorActive = (educator) => {
-  if (!educator || typeof educator === "string") return true;
-  const status = (educator.status || "").toLowerCase();
-  return status !== "inactive" && status !== "disabled" && status !== "banned";
-};
+// Available subjects
+const SUBJECT_TABS = ["All", "Biology", "Chemistry", "Mathematics", "Physics"];
 
 export default function WebinarsPage() {
   const searchParams = useSearchParams();
@@ -29,12 +26,10 @@ export default function WebinarsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [educatorName, setEducatorName] = useState("");
 
-  // Available subjects
-  const subjects = ["All", "Biology", "Chemistry", "Mathematics", "Physics"];
   const [activeTab, setActiveTab] = useState("All");
 
   useEffect(() => {
-    AOS.init({ duration: 1000, once: true });
+    initAOS();
   }, []);
 
   // Fetch webinars on mount (optionally filtered by educator)
@@ -237,7 +232,7 @@ export default function WebinarsPage() {
         {/* Tabs */}
         <div className="mb-8" data-aos="fade-up" data-aos-delay="100">
           <div className="flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-            {subjects.map((subject) => (
+            {SUBJECT_TABS.map((subject) => (
               <button
                 key={subject}
                 onClick={() => handleTabChange(subject)}

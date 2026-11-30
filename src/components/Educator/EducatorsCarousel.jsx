@@ -3,23 +3,18 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Autoplay } from "swiper/modules";
+import { Autoplay } from "swiper/modules";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "react-icons/ri";
 import EducatorCard from "./EducatorCard";
 
 // Import Swiper styles
 import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
 import { getEducatorsBySpecialization } from "../server/educators.routes";
 import Loading from "../Common/Loading";
 import CarouselFallback from "../Common/CarouselFallback";
-
-const isEducatorActive = (educator) => {
-  if (!educator || typeof educator === "string") return true;
-  const status = (educator.status || "").toLowerCase();
-  return status !== "inactive" && status !== "disabled" && status !== "banned";
-};
+import { isEducatorActive } from "@/utils/educatorStatus";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
 
 const EducatorsCarousel = ({ specialization = "All" }) => {
   const [swiperRef, setSwiperRef] = useState(null);
@@ -40,7 +35,12 @@ const EducatorsCarousel = ({ specialization = "All" }) => {
       setLoading(true);
       setError(null);
       try {
-        const response = await getEducatorsBySpecialization(specialization);
+        const response = await queryClient.fetchQuery({
+          queryKey: queryKeys.educators.bySpecialization(specialization),
+          queryFn: () => getEducatorsBySpecialization(specialization),
+          staleTime: 0,
+          retry: false,
+        });
         // Handle different response structures
         let educators = [];
         if (
@@ -154,7 +154,7 @@ const EducatorsCarousel = ({ specialization = "All" }) => {
           )}
 
           <Swiper
-            modules={[Navigation, Autoplay]}
+            modules={[Autoplay]}
             onSwiper={setSwiperRef}
             spaceBetween={20}
             slidesPerView={1}
@@ -186,12 +186,6 @@ const EducatorsCarousel = ({ specialization = "All" }) => {
           </Swiper>
         </div>
       </div>
-
-      <style jsx global>{`
-        .educator-swiper .swiper-pagination-bullet-active {
-          background: #2563eb;
-        }
-      `}</style>
     </section>
   );
 };

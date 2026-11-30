@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FiUser, FiStar } from "react-icons/fi";
 import toast from "react-hot-toast";
 import { confirmAlert } from "@/components/CustomAlert";
@@ -149,7 +148,6 @@ const deriveEducatorSubjects = (educator) => {
 };
 
 const EducatorsTab = ({ followingEducators }) => {
-  const router = useRouter();
   const [studentId, setStudentId] = useState(null);
   const [unfollowing, setUnfollowing] = useState({});
 
@@ -197,13 +195,6 @@ const EducatorsTab = ({ followingEducators }) => {
   useEffect(() => {
     setDisplayEducators(educators);
   }, [educators]);
-
-  // const handleMessage = (educatorId) => {
-  //   const targetPath = studentId
-  //     ? `/profile/student/${studentId}?tab=messages`
-  //     : "/profile?tab=messages";
-  //   router.push(targetPath);
-  // };
 
   const handleUnfollow = async (educatorId) => {
     if (!studentId || !educatorId) {
@@ -299,6 +290,7 @@ const EducatorsTab = ({ followingEducators }) => {
                         src={profileImage}
                         alt={educatorName || "Educator"}
                         fill
+                        sizes="48px"
                         className="rounded-full object-cover"
                       />
                     </div>
@@ -353,13 +345,6 @@ const EducatorsTab = ({ followingEducators }) => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {/* <button
-                    type="button"
-                    onClick={() => handleMessage(educatorId)}
-                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:border-blue-300 hover:text-blue-600 transition"
-                  >
-                    Message
-                  </button> */}
                   <button
                     type="button"
                     onClick={() => handleUnfollow(educatorId)}

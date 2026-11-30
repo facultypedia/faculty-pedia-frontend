@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { getUpcomingWebinars } from "@/components/server/student/student.routes";
 import toast from "react-hot-toast";
-import { FiCalendar, FiClock, FiUsers, FiExternalLink } from "react-icons/fi";
+import { FiCalendar, FiClock, FiUsers } from "react-icons/fi";
 import Image from "next/image";
 
 const WebinarsTab = ({ studentId }) => {
@@ -171,6 +171,7 @@ const WebinarsTab = ({ studentId }) => {
                   src={getImageUrl(webinar.image)}
                   alt={webinar.title}
                   fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="object-cover"
                 />
               ) : (

@@ -49,12 +49,6 @@ export const fetchPosts = async (params = {}) => {
   };
 };
 
-export const fetchPostById = async (id) => {
-  if (!id) return null;
-  const response = await API_CLIENT.get(`/api/posts/${id}`);
-  return response.data?.data || response.data;
-};
-
 export const getPostsByEducator = async (educatorId, params = {}) => {
   if (!educatorId) return { posts: [], pagination: { totalPosts: 0 } };
   try {

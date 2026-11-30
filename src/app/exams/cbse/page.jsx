@@ -1,18 +1,12 @@
-"use client";
 import Banner from "@/components/Common/Banner";
 import React from "react";
-import dynamic from "next/dynamic";
 import EducatorsCarousel from "@/components/Educator/EducatorsCarousel";
 import CourseCarousel from "@/components/Courses/CourseCarousal";
-import OneToOnePPHCarousel from "@/components/OneToOne/OneToOnePPHCarousel";
 import UpcomingWebinarCarousel from "@/components/Webinars/UpcomingWebinarCarousel";
 import TestSeriesCarousel from "@/components/Exams/IIT-JEE/TestSeriesCarousel";
 import PostCarousel from "@/components/Posts/PostsCarousal";
 
-const CBSEPageContent = dynamic(
-  () => import("@/components/Exams/CBSE/CBSEPageContent"),
-  { ssr: false }
-);
+export const metadata = { title: "CBSE" };
 
 const page = () => {
   return (
@@ -26,7 +20,11 @@ const page = () => {
       />
       <EducatorsCarousel specialization="CBSE" />
 
-      <CBSEPageContent />
+      <CourseCarousel
+        title="Courses for CBSE"
+        specialization="CBSE"
+        viewMoreLink="/courses?specialization=CBSE"
+      />
 
       <CourseCarousel
         title="One to All Live Courses"

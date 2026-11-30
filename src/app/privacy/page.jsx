@@ -1,5 +1,3 @@
-﻿"use client";
-
 import React from "react";
 import {
   FiMail,
@@ -19,6 +17,8 @@ import {
   FiRefreshCw,
   FiUserCheck,
 } from "react-icons/fi";
+
+export const metadata = { title: "Privacy Policy" };
 
 const sections = [
   {

@@ -6,6 +6,29 @@ import { toast } from "react-hot-toast";
 import { createPaymentOrder, verifyPayment } from "../server/payment.routes";
 import { useAuth } from "@/context/AuthContext";
 
+let razorpayPromise;
+
+const loadRazorpayScript = () => {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  if (!razorpayPromise) {
+    razorpayPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => {
+        razorpayPromise = undefined;
+        script.remove();
+        reject(new Error("Failed to load Razorpay"));
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  return razorpayPromise;
+};
+
 /**
  * Authentication-aware enrollment button component
  * Allows browsing without authentication but requires login for enrollment
@@ -34,18 +57,9 @@ const EnrollButton = ({
     }
   }, [initialEnrolled]);
 
-  const loadRazorpayScript = () => {
-    if (typeof window === "undefined") return Promise.resolve(false);
-    if (window.Razorpay) return Promise.resolve(true);
-
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => reject(new Error("Failed to load Razorpay"));
-      document.body.appendChild(script);
-    });
-  };
+  useEffect(() => {
+    loadRazorpayScript().catch(() => {});
+  }, []);
 
   const resolveProductType = () => {
     const normalized = (type || "").toLowerCase();
@@ -63,11 +77,11 @@ const EnrollButton = ({
     return map[normalized];
   };
 
-  const getRedirectTarget = () => {
+  const getRedirectTarget = (enrolledStudentId) => {
     if (type === "course") return `/course-panel?courseId=${itemId}`;
     if (type === "testseries") return `/test-series/${itemId}`;
     if (type === "webinar") return `/webinars/${itemId}`;
-    return "/profile?tab=courses";
+    return `/profile/student/${enrolledStudentId}?tab=courses`;
   };
 
   const handleEnrollment = async () => {
@@ -94,7 +108,7 @@ const EnrollButton = ({
     }
 
     const productType = resolveProductType();
-    const redirectTarget = getRedirectTarget();
+    const redirectTarget = getRedirectTarget(actualStudentId);
 
     if (hasEnrolled) {
       try {

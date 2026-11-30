@@ -7,7 +7,6 @@ import { Autoplay, EffectFade } from "swiper/modules";
 // Import Swiper styles
 import "swiper/css";
 import "swiper/css/effect-fade";
-import "swiper/css/pagination";
 
 const Banner = () => {
   return (
@@ -35,11 +34,9 @@ const Banner = () => {
                 alt={banner.title}
                 height={600}
                 width={1200}
+                priority={index === 0}
                 className="object-cover w-full h-full"
               />
-              {/* Dark overlay for better text visibility */}
-              {/* <div className="absolute inset-0 bg-black/40 z-5 pointer-events-none" /> */}
-
               {/* Content Overlay for each slide */}
               <div className="absolute inset-0 flex items-center justify-center px-6 md:px-12 z-10 bg-black/40">
                 <div className="text-center text-white max-w-4xl">
@@ -59,7 +56,7 @@ const Banner = () => {
   );
 };
 
-export const banners = [
+const banners = [
   {
     image: "/images/Banner/2.png",
     title: "Meet your favourite educators",

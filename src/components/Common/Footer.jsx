@@ -1,9 +1,6 @@
-"use client";
-
 import Link from "next/link";
 import {
   FaFacebookF,
-  FaTwitter,
   FaInstagram,
   FaLinkedinIn,
   FaYoutube,
@@ -11,15 +8,13 @@ import {
 import { IoMail } from "react-icons/io5";
 import { FiPhone, FiMapPin } from "react-icons/fi";
 import Image from "next/image";
+import CurrentYear from "./CurrentYear";
 
 const Footer = () => {
-  const currentYear = new Date().getFullYear();
-
   const quickLinks = [
 
     { name: "One to All live Courses", href: "/1-all-live-Courses" },
      { name: "One to one live Classes", href: "/1-1-live-class" },
-    // { name: "Courses", href: "/courses" },
     { name: "Webinars", href: "/webinars" },
      { name: "Online Test Series", href: "/test-series" },
     { name: "Educators", href: "/educators" },
@@ -193,7 +188,7 @@ const Footer = () => {
       <div className="bg-gray-50 dark:bg-gray-950 py-6 border-t border-gray-200 dark:border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-sm text-center text-gray-500 dark:text-gray-400 mb-4 md:mb-0">
-            © {currentYear} Facultypedia. All rights reserved.
+            © <CurrentYear /> Facultypedia. All rights reserved.
           </div>
         </div>
       </div>

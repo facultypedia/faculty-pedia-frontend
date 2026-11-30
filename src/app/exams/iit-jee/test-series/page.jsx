@@ -2,6 +2,8 @@ import Banner from '@/components/Common/Banner'
 import AllTestSeries from '@/components/Exams/IIT-JEE/AllTestSeries'
 import React from 'react'
 
+export const metadata = { title: "IIT JEE Test Series" }
+
 const page = () => {
   return (
     <div>

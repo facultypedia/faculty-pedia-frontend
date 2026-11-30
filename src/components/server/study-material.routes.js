@@ -20,9 +20,3 @@ export const getStudyMaterialsByCourse = async (courseId, params = {}) => {
   });
   return pickStudyMaterials(response?.data || response);
 };
-
-const studyMaterialRoutes = {
-  getStudyMaterialsByCourse,
-};
-
-export default studyMaterialRoutes;

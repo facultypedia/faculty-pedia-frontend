@@ -1,8 +1,7 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import AOS from "aos";
-import "aos/dist/aos.css";
+import { initAOS } from "@/lib/aos";
 import ViewProfileLoader from "@/components/others/viewProfileLoader";
 
 // Deferred — ViewProfile is 1900+ lines with heavy deps (Vimeo, framer-motion, etc.)
@@ -14,30 +13,28 @@ const ViewProfile = dynamic(
 import { getEducatorBySlug, getEducatorProfile } from "@/components/server/educators.routes";
 import ShareButton from "@/components/Common/ShareButton";
 import CourseCard from "@/components/Courses/CourseCard";
-import { TestSeriesCard } from "@/components/Exams/IIT-JEE/TestSeriesCarousel";
+import { TestSeriesCard } from "@/components/Exams/IIT-JEE/TestSeriesCard";
 import { getCoursesByEducator } from "@/components/server/course.routes";
 import { getTestSeriesByEducator } from "@/components/server/test-series.route";
 import { getWebinarsByEducator } from "@/components/server/webinars.routes";
 import Link from "next/link";
 import WebinarCard from "@/components/Webinars/WebinarCard";
+import FreeDemoBanner from "@/components/DemoRequest/FreeDemoBanner";
 
 const Page = ({ params }) => {
   const resolvedParams = use(params);
 
   useEffect(() => {
-    AOS.init({
-      duration: 1000,
-      once: true,
-    });
+    initAOS();
   }, []);
 
   const [educatorData, setEducatorData] = useState(null);
   const [courses, setCourses] = useState([]);
   const [webinars, setWebinars] = useState([]);
   const [testSeries, setTestSeries] = useState([]);
-  const [coursesLoading, setCoursesLoading] = useState(false);
-  const [webinarsLoading, setWebinarsLoading] = useState(false);
-  const [testSeriesLoading, setTestSeriesLoading] = useState(false);
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [webinarsLoading, setWebinarsLoading] = useState(true);
+  const [testSeriesLoading, setTestSeriesLoading] = useState(true);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -105,43 +102,58 @@ const Page = ({ params }) => {
   }, [resolvedParams?.slug]);
 
   // Fetch educator's courses and test series
+  // The three lists are independent, so fetch them in parallel.
   useEffect(() => {
-    if (!educatorData?._id) return;
+    if (!educatorData?._id) {
+      // An educator without an id has no content to fetch: show the empty states.
+      if (educatorData) {
+        setCoursesLoading(false);
+        setWebinarsLoading(false);
+        setTestSeriesLoading(false);
+      }
+      return;
+    }
 
-    const fetchEducatorContent = async () => {
-      const educatorId = educatorData._id;
+    const educatorId = educatorData._id;
+    let cancelled = false;
 
-      // Fetch courses
-      setCoursesLoading(true);
+    setCoursesLoading(true);
+    setWebinarsLoading(true);
+    setTestSeriesLoading(true);
+
+    // Fetch courses
+    (async () => {
       try {
         const coursesResponse = await getCoursesByEducator(educatorId, { limit: 100 });
         const coursesList = coursesResponse?.courses || coursesResponse?.data?.courses || [];
-        setCourses(Array.isArray(coursesList) ? coursesList : []);
+        if (!cancelled) setCourses(Array.isArray(coursesList) ? coursesList : []);
       } catch (err) {
         console.error("Error fetching educator courses:", err);
-        setCourses([]);
+        if (!cancelled) setCourses([]);
       } finally {
-        setCoursesLoading(false);
+        if (!cancelled) setCoursesLoading(false);
       }
+    })();
 
-      // Fetch webinars
-      setWebinarsLoading(true);
+    // Fetch webinars
+    (async () => {
       try {
         const webinarsResponse = await getWebinarsByEducator(educatorId, {
           limit: 100,
         });
         const webinarsList =
           webinarsResponse?.data?.webinars || webinarsResponse?.webinars || [];
-        setWebinars(Array.isArray(webinarsList) ? webinarsList : []);
+        if (!cancelled) setWebinars(Array.isArray(webinarsList) ? webinarsList : []);
       } catch (err) {
         console.error("Error fetching educator webinars:", err);
-        setWebinars([]);
+        if (!cancelled) setWebinars([]);
       } finally {
-        setWebinarsLoading(false);
+        if (!cancelled) setWebinarsLoading(false);
       }
+    })();
 
-      // Fetch test series (only non-course-specific ones)
-      setTestSeriesLoading(true);
+    // Fetch test series (only non-course-specific ones)
+    (async () => {
       try {
         const testSeriesResponse = await getTestSeriesByEducator(educatorId, { limit: 100 });
         const testSeriesList = testSeriesResponse?.testSeries || testSeriesResponse?.data?.testSeries || [];
@@ -149,16 +161,18 @@ const Page = ({ params }) => {
         const standaloneTestSeries = (Array.isArray(testSeriesList) ? testSeriesList : []).filter(
           (ts) => !ts.courseId && !ts.course
         );
-        setTestSeries(standaloneTestSeries);
+        if (!cancelled) setTestSeries(standaloneTestSeries);
       } catch (err) {
         console.error("Error fetching educator test series:", err);
-        setTestSeries([]);
+        if (!cancelled) setTestSeries([]);
       } finally {
-        setTestSeriesLoading(false);
+        if (!cancelled) setTestSeriesLoading(false);
       }
-    };
+    })();
 
-    fetchEducatorContent();
+    return () => {
+      cancelled = true;
+    };
   }, [educatorData]);
 
   if (loading) {
@@ -201,10 +215,6 @@ const Page = ({ params }) => {
     );
   }
 
-  // if (!educatorData) {
-  //   notFound();
-  // }
-
   const educatorName = educatorData?.fullName || educatorData?.username || "this educator";
   const oneToOneCourses = courses.filter(
     (course) => course?.courseType === "one-to-one" || course?.courseType === "OTO"
@@ -229,7 +239,22 @@ const Page = ({ params }) => {
           size="sm"
         />
       </div>
-      <ViewProfile educatorData={educatorData} showContentSections={false} />
+      <ViewProfile educatorData={educatorData} />
+
+      {/* Ask for Free Demo */}
+      <div className="max-w-7xl mx-auto px-4 pt-8">
+        <FreeDemoBanner
+          context={{
+            educatorId: educatorData._id,
+            educatorName,
+            examCategories: Array.isArray(educatorData?.specialization)
+              ? educatorData.specialization
+              : educatorData?.specialization
+              ? [educatorData.specialization]
+              : [],
+          }}
+        />
+      </div>
 
       {/* Courses Section */}
       <div className="max-w-7xl mx-auto px-4 py-12">

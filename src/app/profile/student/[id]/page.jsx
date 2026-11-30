@@ -68,41 +68,11 @@ const StudentDashboardPage = () => {
     }
 
     // Check if it's own profile
-    const isOwn = hydrateFromStorage();
+    hydrateFromStorage();
 
     // Always fetch from API to get populated data (courses, educators, etc.)
     fetchStudentProfile(id);
   }, [id]);
-
-  // Refresh profile data function
-  const refreshProfile = async () => {
-    if (!id) {
-      setError("Profile ID not available");
-      return;
-    }
-
-    try {
-      setError(null);
-
-      // If it's own profile, refresh from localStorage
-      if (isOwnProfile) {
-        const raw = localStorage.getItem("faculty-pedia-student-data");
-        if (raw) {
-          try {
-            setStudentData(JSON.parse(raw));
-          } catch (parseError) {
-            console.error("Error parsing stored student data:", parseError);
-          }
-        }
-      } else {
-        const profileData = await getStudentById(id);
-        setStudentData(profileData);
-      }
-    } catch (err) {
-      console.error("Error refreshing profile:", err);
-      setError("Failed to refresh profile data");
-    }
-  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -110,7 +80,6 @@ const StudentDashboardPage = () => {
         studentData={studentData}
         loading={loading}
         error={error}
-        onRefresh={refreshProfile}
         isOwnProfile={isOwnProfile}
       />
     </div>

@@ -7,10 +7,12 @@ import {
   FiFileText,
   FiCalendar,
   FiArrowRight,
-  FiWifi,
 } from "react-icons/fi";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
 import { getCourseById } from "../server/course.routes";
 import { getTestSeriesByCourse } from "../server/test-series.route";
+import { isOneToOneCourse } from "@/lib/course-type";
 
 const DEFAULT_IMAGE = "/images/placeholders/card-16x9.svg";
 
@@ -173,7 +175,7 @@ const getStartDate = (course, meta) =>
   null;
 
 const CourseCard = ({ course, meta }) => {
-  if (!course) return null;
+  const queryClient = useQueryClient();
   const [hydratedCourse, setHydratedCourse] = useState(null);
   const [remoteCounts, setRemoteCounts] = useState({
     videos: null,
@@ -198,7 +200,7 @@ const CourseCard = ({ course, meta }) => {
   };
 
   useEffect(() => {
-    if (!courseId) return;
+    if (!baseCourseId) return;
     if (!shouldHydrate()) {
       setHydratedCourse(null);
       return;
@@ -207,7 +209,11 @@ const CourseCard = ({ course, meta }) => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await getCourseById(courseId);
+        const res = await queryClient.fetchQuery({
+          queryKey: queryKeys.courses.byId(String(baseCourseId)),
+          queryFn: () => getCourseById(baseCourseId),
+          retry: false,
+        });
         const fetched = res?.course || res;
         if (!cancelled && fetched) {
           setHydratedCourse(fetched);
@@ -220,7 +226,7 @@ const CourseCard = ({ course, meta }) => {
     return () => {
       cancelled = true;
     };
-  }, [courseId]);
+  }, [baseCourseId]);
 
   useEffect(() => {
     if (!courseId) return;
@@ -230,7 +236,15 @@ const CourseCard = ({ course, meta }) => {
     const fetchCounts = async () => {
       try {
         const seriesRes = await (courseObjectId
-          ? getTestSeriesByCourse(courseObjectId, { limit: 200 })
+          ? queryClient.fetchQuery({
+              queryKey: [
+                ...queryKeys.testSeries.byCourse(courseObjectId),
+                { limit: 200 },
+              ],
+              queryFn: () =>
+                getTestSeriesByCourse(courseObjectId, { limit: 200 }),
+              retry: false,
+            })
           : Promise.resolve(null));
 
         const nextCounts = { videos: null, tests: null };
@@ -258,6 +272,9 @@ const CourseCard = ({ course, meta }) => {
     };
   }, [courseId]);
 
+  // Guard after all hooks so hook order stays stable (rules of hooks).
+  if (!course) return null;
+
   const courseSource = hydratedCourse || course;
 
   const progress = clampPercent(
@@ -279,12 +296,9 @@ const CourseCard = ({ course, meta }) => {
   const displayVideos = remoteCounts.videos ?? baseVideos;
   const displayTests = remoteCounts.tests ?? baseTests;
   const displayLessons = baseLessons || displayVideos || 0;
-  const liveClasses =
-    meta?.liveClasses ??
-    courseSource?.liveClassesCount ??
-    courseSource?.liveClassCount ??
-    (Array.isArray(courseSource?.liveClass) ? courseSource.liveClass.length : 0);
   const status = meta?.status || "ongoing";
+  // 1-1 courses are scheduled individually, so they have no fixed start date.
+  const isOneToOne = isOneToOneCourse(courseSource) || isOneToOneCourse(meta);
   const startDate = formatDate(getStartDate(courseSource, meta));
 
   const heroImage = getHeroImage(courseSource);
@@ -364,10 +378,12 @@ const CourseCard = ({ course, meta }) => {
           </div>
           
          
-          <div className="flex items-center gap-2">
-            <FiCalendar className="text-gray-500 dark:text-gray-400" />
-            <span>{startDate || "Started"}</span>
-          </div>
+          {!isOneToOne && (
+            <div className="flex items-center gap-2">
+              <FiCalendar className="text-gray-500 dark:text-gray-400" />
+              <span>{startDate || "Started"}</span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-2 mt-auto">

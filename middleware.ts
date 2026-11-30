@@ -14,14 +14,15 @@ const PROTECTED_PREFIXES = [
 const REDIRECT_WHEN_AUTHED = ["/join-as-student"];
 
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const session = request.cookies.get("fp_session");
 
   // Redirect unauthenticated users away from protected routes
   if (PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
     if (!session) {
       const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
+      // Keep the query string (e.g. /course-panel?courseId=...) so login can return here
+      loginUrl.searchParams.set("redirect", pathname + search);
       return NextResponse.redirect(loginUrl);
     }
   }
@@ -29,8 +30,7 @@ export function middleware(request: NextRequest) {
   // Redirect already-authenticated users away from signup
   if (REDIRECT_WHEN_AUTHED.some((p) => pathname.startsWith(p))) {
     if (session) {
-      const dest = session.value === "student" ? "/exams" : "/";
-      return NextResponse.redirect(new URL(dest, request.url));
+      return NextResponse.redirect(new URL("/", request.url));
     }
   }
 

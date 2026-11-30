@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import EmailVerificationModal from "./EmailVerificationModal";
@@ -21,7 +21,6 @@ import {
   LuVideo,
   LuFileText,
   LuCircleCheck,
-  LuUsers,
   LuAtSign,
 } from "react-icons/lu";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
@@ -51,7 +50,6 @@ const StudentSignup = () => {
   const [pendingSubmitData, setPendingSubmitData] = useState(null);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [isEmailVerified, setIsEmailVerified] = useState(false);
-  const [verifiedEmail, setVerifiedEmail] = useState("");
   const [otpModalCooldown, setOtpModalCooldown] = useState(0);
 
   const [formData, setFormData] = useState({
@@ -154,7 +152,6 @@ const StudentSignup = () => {
     setErrors({});
     setSuccessMessage("");
     setIsEmailVerified(false);
-    setVerifiedEmail("");
 
     // Prepare data for signup after OTP verification
     const normalizedEmail = formData.email.trim().toLowerCase();
@@ -252,7 +249,6 @@ const StudentSignup = () => {
       }
 
       setIsEmailVerified(true);
-      setVerifiedEmail(pendingSubmitData.email);
       setSuccessMessage(response?.message || "Account created successfully!");
       toast.success("Account created successfully!");
 

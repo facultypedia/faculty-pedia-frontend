@@ -17,8 +17,3 @@ export const verifyPayment = async ({ orderId, paymentId, signature, intentId })
   });
   return response.data;
 };
-
-export const getPaymentStatus = async (intentId) => {
-  const response = await API_CLIENT.get(`/api/payments/${intentId}`);
-  return response.data;
-};

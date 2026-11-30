@@ -30,10 +30,3 @@ export const getCourseProgress = async (courseId, studentId) => {
   );
   return response?.data || response;
 };
-
-const progressRoutes = {
-  toggleVideoComplete,
-  getCourseProgress,
-};
-
-export default progressRoutes;

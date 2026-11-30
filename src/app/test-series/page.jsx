@@ -2,10 +2,9 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import AOS from "aos";
-import "aos/dist/aos.css";
+import { initAOS } from "@/lib/aos";
 import { Search } from "lucide-react";
-import { TestSeriesCard } from "@/components/Exams/IIT-JEE/TestSeriesCarousel";
+import { TestSeriesCard } from "@/components/Exams/IIT-JEE/TestSeriesCard";
 import Loading from "@/components/Common/Loading";
 import { getTestSeries, getTestSeriesByEducator } from "@/components/server/test-series.route";
 
@@ -19,7 +18,7 @@ export default function TestSeriesPage() {
   const [educatorName, setEducatorName] = useState("");
 
   useEffect(() => {
-    AOS.init({ duration: 1000, once: true });
+    initAOS();
   }, []);
 
   const [activeTab, setActiveTab] = useState("All");

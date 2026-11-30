@@ -6,12 +6,7 @@ import Link from 'next/link';
 import { MdQuiz } from 'react-icons/md';
 import { fetchTestSeriesBySpecialization } from '@/components/server/exams/iit-jee/routes';
 import EnrollButton from '@/components/Common/EnrollButton';
-
-const isEducatorActive = (educator) => {
-  if (!educator || typeof educator === "string") return true;
-  const status = (educator.status || "").toLowerCase();
-  return status !== "inactive" && status !== "disabled" && status !== "banned";
-};
+import { isEducatorActive } from '@/utils/educatorStatus';
 
 const AllTestSeries = ({ exam = 'NEET' }) => {
   const [testSeries, setTestSeries] = useState([]);

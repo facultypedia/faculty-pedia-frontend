@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 
 export default function TestResultSlugPage() {
 	const params = useParams();
 	const slug = Array.isArray(params?.slug) ? params.slug[0] : params?.slug;
+	const { studentId } = useAuth();
 
 	return (
 		<div className="min-h-screen bg-gray-50 dark:bg-gray-900 px-4 py-12">
@@ -21,12 +23,14 @@ export default function TestResultSlugPage() {
 					>
 						Browse more tests
 					</Link>
-					<Link
-						href="/profile"
-						className="px-5 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
-					>
-						Go to profile
-					</Link>
+					{studentId && (
+						<Link
+							href={`/profile/student/${studentId}?tab=results`}
+							className="px-5 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+						>
+							Go to profile
+						</Link>
+					)}
 				</div>
 			</div>
 		</div>

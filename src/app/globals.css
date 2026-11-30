@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../graphify-out";
 
 :root {
   --background: #ffffff;
@@ -23,30 +24,6 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
-}
-
-/* Banner Animation Classes */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 1s ease-out;
-}
-
-.animate-fade-in-delay {
-  animation: fadeIn 1s ease-out 0.3s both;
-}
-
-.animate-fade-in-delay-2 {
-  animation: fadeIn 1s ease-out 0.6s both;
 }
 
 /* Course Carousel Styles */
@@ -105,60 +82,120 @@ body {
   scrollbar-color: #cbd5e1 #f1f5f9;
 }
 
-/* Custom scrollbar for specific containers with blue theme */
-.scrollbar-blue::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.scrollbar-blue::-webkit-scrollbar-track {
-  background: #dbeafe;
-  border-radius: 4px;
-}
-
-.scrollbar-blue::-webkit-scrollbar-thumb {
-  background: #3b82f6;
-  border-radius: 4px;
-  transition: background 0.3s ease;
-}
-
-.scrollbar-blue::-webkit-scrollbar-thumb:hover {
-  background: #2563eb;
-}
-
-.scrollbar-blue::-webkit-scrollbar-thumb:active {
-  background: #1d4ed8;
-}
-
-/* Thin scrollbar variant */
-.scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 3px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-/* Hide scrollbar but keep functionality */
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
 img{
   opacity: 1;
+}
+
+/* Root route loader (src/app/loading.jsx) */
+.fp-route-loader {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f6f6f8 0%, #FAFAFA 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .fp-route-loader {
+    background: linear-gradient(135deg, #030712 0%, #111827 100%);
+  }
+}
+
+.fp-route-loader .wrapper {
+  width: 200px;
+  height: 60px;
+  position: relative;
+  z-index: 1;
+}
+
+.fp-route-loader .circle {
+  width: 20px;
+  height: 20px;
+  position: absolute;
+  border-radius: 50%;
+  background-color: #231fe5;
+  left: 15%;
+  transform-origin: 50%;
+  animation: circle7124 0.5s alternate infinite ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fp-route-loader .circle {
+    background-color: #818cf8;
+  }
+
+  .fp-route-loader .shadow {
+    background-color: rgba(129, 140, 248, 0.2);
+  }
+}
+
+@keyframes circle7124 {
+  0% {
+    top: 60px;
+    height: 5px;
+    border-radius: 50px 50px 25px 25px;
+    transform: scaleX(1.7);
+  }
+
+  40% {
+    height: 20px;
+    border-radius: 50%;
+    transform: scaleX(1);
+  }
+
+  100% {
+    top: 0%;
+  }
+}
+
+.fp-route-loader .circle:nth-child(2) {
+  left: 45%;
+  animation-delay: 0.2s;
+}
+
+.fp-route-loader .circle:nth-child(3) {
+  left: auto;
+  right: 15%;
+  animation-delay: 0.3s;
+}
+
+.fp-route-loader .shadow {
+  width: 20px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: rgba(35, 31, 229, 0.2);
+  position: absolute;
+  top: 62px;
+  transform-origin: 50%;
+  z-index: -1;
+  left: 15%;
+  filter: blur(1px);
+  animation: shadow046 0.5s alternate infinite ease;
+}
+
+@keyframes shadow046 {
+  0% {
+    transform: scaleX(1.5);
+  }
+
+  40% {
+    transform: scaleX(1);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scaleX(0.2);
+    opacity: 0.4;
+  }
+}
+
+.fp-route-loader .shadow:nth-child(4) {
+  left: 45%;
+  animation-delay: 0.2s;
+}
+
+.fp-route-loader .shadow:nth-child(5) {
+  left: auto;
+  right: 15%;
+  animation-delay: 0.3s;
 }

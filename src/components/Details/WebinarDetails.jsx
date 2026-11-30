@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { getYouTubeEmbedUrl, getVimeoEmbedUrl, pickImageUrl } from "@/lib/media";
-import { formatDate } from "@/utils/dateFormatter";
 import VimeoPlayer from "@/components/Common/VimeoPlayer";
 import Image from "next/image";
 import { useRouter } from "next/navigation";

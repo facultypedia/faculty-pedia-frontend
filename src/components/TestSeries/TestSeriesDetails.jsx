@@ -1,25 +1,21 @@
 ﻿"use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  FaCalendarAlt,
   FaClock,
   FaUsers,
   FaFileAlt,
   FaChartLine,
   FaTrophy,
-  FaBookOpen,
   FaCheckCircle,
   FaStar,
   FaStarHalfAlt,
 } from "react-icons/fa";
-import AOS from "aos";
-import "aos/dist/aos.css";
+import { initAOS } from "@/lib/aos";
 import EnrollButton from "../Common/EnrollButton";
 import { useRouter } from "next/navigation";
 import { createItemReview, getItemReviews } from "../server/reviews.routes";
 
-const TestSeriesDetails = ({ testSeriesData }) => {
-  const [activeTab, setActiveTab] = useState("description");
+const TestSeriesDetailsContent = ({ testSeriesData }) => {
   const [isClient, setIsClient] = useState(false);
   const [studentId, setStudentId] = useState(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
@@ -33,23 +29,9 @@ const TestSeriesDetails = ({ testSeriesData }) => {
   const [hasTouchedReviewInput, setHasTouchedReviewInput] = useState(false);
   const router = useRouter();
 
-  // Check if testSeriesData exists
-  if (!testSeriesData) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="text-center">
-          <p className="text-gray-500 dark:text-gray-400">No test series data available</p>
-        </div>
-      </div>
-    );
-  }
-
   useEffect(() => {
     setIsClient(true);
-    AOS.init({
-      duration: 1000,
-      once: true,
-    });
+    initAOS();
   }, []);
 
   useEffect(() => {
@@ -95,37 +77,6 @@ const TestSeriesDetails = ({ testSeriesData }) => {
     if (!isClient) return "Loading...";
     try {
       return new Date(dateString).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    } catch (error) {
-      return "Invalid Date";
-    }
-  };
-
-  const getProgressPercentage = () => {
-    if (!isClient) return 0;
-    try {
-      const now = new Date();
-      const start = new Date(testSeriesData.startDate);
-      const end = new Date(testSeriesData.endDate);
-
-      if (now < start) return 0;
-      if (now > end) return 100;
-
-      const total = end - start;
-      const elapsed = now - start;
-      return Math.round((elapsed / total) * 100);
-    } catch (error) {
-      return 0;
-    }
-  };
-
-  const getFormattedEndDate = () => {
-    if (!isClient) return "Loading...";
-    try {
-      return new Date(testSeriesData.endDate).toLocaleDateString("en-US", {
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -312,20 +263,15 @@ const TestSeriesDetails = ({ testSeriesData }) => {
   };
 
   const handleEnrollmentSuccess = useCallback(
-    async ({ alreadyEnrolled }) => {
+    async () => {
       // Redirect only for independent test series
-      if (testSeriesData?.courseId || testSeriesData?.isCourseSpecific) {
+      // Without a student id there is no profile to open, so let EnrollButton redirect
+      if (testSeriesData?.courseId || testSeriesData?.isCourseSpecific || !studentId) {
         return false;
       }
 
-      const targetStudentId = studentId;
-      const fallbackProfile = "/profile?tab=testseries";
-      const profileUrl = targetStudentId
-        ? `/profile/student/${targetStudentId}?tab=testseries`
-        : fallbackProfile;
-
       // Ensure enrolled students see their dashboard tab
-      router.push(profileUrl);
+      router.push(`/profile/student/${studentId}?tab=testseries`);
       return true; // Prevent default redirect in EnrollButton
     },
     [router, studentId, testSeriesData?.courseId, testSeriesData?.isCourseSpecific]
@@ -983,6 +929,18 @@ const TestSeriesDetails = ({ testSeriesData }) => {
     </div>
   );
 };
+
+// Hooks live in TestSeriesDetailsContent so they never run after an early return.
+const TestSeriesDetails = ({ testSeriesData }) =>
+  !testSeriesData ? (
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="text-center">
+        <p className="text-gray-500 dark:text-gray-400">No test series data available</p>
+      </div>
+    </div>
+  ) : (
+    <TestSeriesDetailsContent testSeriesData={testSeriesData} />
+  );
 
 export default TestSeriesDetails;
 

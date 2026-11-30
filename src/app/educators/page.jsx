@@ -1,32 +1,26 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import EducatorCard from "../../components/Educator/EducatorCard";
 import { getAllEducators } from "@/components/server/educators.routes";
 import Loading from "@/components/Common/Loading";
 import { Search } from "lucide-react";
+import { isEducatorActive } from "@/utils/educatorStatus";
 
-const isEducatorActive = (educator) => {
-  if (!educator || typeof educator === "string") return true;
-  const status = (educator.status || "").toLowerCase();
-  return status !== "inactive" && status !== "disabled" && status !== "banned";
-};
+const SUBJECT_TABS = ["All", "Physics", "Chemistry", "Biology", "Mathematics"];
 
 const EducatorsPage = () => {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const specialization = searchParams.get('specialization');
-  
+
   const [activeTab, setActiveTab] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [allEducators, setAllEducators] = useState([]);
-  const [filteredEducators, setFilteredEducators] = useState([]);
-  const [sortedEducators, setSortedEducators] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sortOption, setSortOption] = useState("none");
-
-  const subjects = ["All", "Physics", "Chemistry", "Biology", "Mathematics"];
 
   useEffect(() => {
     const fetchEducators = async () => {
@@ -51,7 +45,6 @@ const EducatorsPage = () => {
 
         const activeEducators = educators.filter(isEducatorActive);
         setAllEducators(activeEducators);
-        setFilteredEducators(activeEducators);
       } catch (error) {
         console.error("Error fetching educators:", error);
         console.error("Error details:", error.response?.data);
@@ -60,7 +53,6 @@ const EducatorsPage = () => {
             "Failed to load educators. Please try again later."
         );
         setAllEducators([]);
-        setFilteredEducators([]);
       } finally {
         setLoading(false);
       }
@@ -69,7 +61,7 @@ const EducatorsPage = () => {
     fetchEducators();
   }, []);
 
-  useEffect(() => {
+  const filteredEducators = useMemo(() => {
     let filtered = allEducators;
 
     // First filter by specialization if present in query params
@@ -103,16 +95,10 @@ const EducatorsPage = () => {
       });
     }
 
-    setFilteredEducators(filtered);
+    return filtered;
   }, [activeTab, allEducators, specialization]);
 
-  useEffect(() => {
-    if (activeTab !== "All" && sortOption !== "none") {
-      setSortOption("none");
-    }
-  }, [activeTab, sortOption]);
-
-  useEffect(() => {
+  const sortedEducators = useMemo(() => {
     const educatorsToSort = [...filteredEducators];
 
     if (activeTab === "All") {
@@ -150,22 +136,80 @@ const EducatorsPage = () => {
       }
     }
 
-    setSortedEducators(educatorsToSort);
+    return educatorsToSort;
   }, [filteredEducators, sortOption, activeTab]);
 
   // Filter educators by search query
-  const searchFilteredEducators = sortedEducators.filter((educator) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase();
-    const name = (educator.fullName || educator.name || "").toLowerCase();
-    const subjects = Array.isArray(educator.subject)
-      ? educator.subject.join(" ").toLowerCase()
-      : (educator.subject || "").toLowerCase();
-    return name.includes(query) || subjects.includes(query);
-  });
+  const searchFilteredEducators = useMemo(
+    () =>
+      sortedEducators.filter((educator) => {
+        if (!searchQuery.trim()) return true;
+        const query = searchQuery.toLowerCase();
+        const name = (educator.fullName || educator.name || "").toLowerCase();
+        const subjects = Array.isArray(educator.subject)
+          ? educator.subject.join(" ").toLowerCase()
+          : (educator.subject || "").toLowerCase();
+        return name.includes(query) || subjects.includes(query);
+      }),
+    [sortedEducators, searchQuery]
+  );
+
+  const heroSection = (
+    <div className="relative w-full bg-white dark:bg-gray-900">
+      <div
+        className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7)), url("/images/Banner/1.png")',
+        }}
+      >
+        <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
+          <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
+            {specialization ? `${specialization} Educators` : 'Our Expert Educators'}
+          </h1>
+          <h2 className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
+            {specialization
+              ? `Learn from expert ${specialization} educators across multiple subjects.`
+              : 'Learn from India\'s top educators across multiple subjects. Discover mentors who inspire and guide you to success.'}
+          </h2>
+
+          {/* Search Bar */}
+          <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
+            <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
+              <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
+                <Search className="h-5 w-5" />
+              </div>
+              <input
+                className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
+                placeholder="Search for educators, subjects, or keywords..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button
+                onClick={() => setSearchQuery(searchQuery.trim())}
+                className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
+              >
+                Search
+              </button>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   if (loading) {
-    return <Loading />;
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
+        {heroSection}
+        <Loading
+          variant="card-grid"
+          count={6}
+          message="Loading Educators"
+          className="min-h-100"
+        />
+      </div>
+    );
   }
 
   if (error) {
@@ -204,57 +248,20 @@ const EducatorsPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
       {/* Hero Section */}
-      <div className="relative w-full bg-white dark:bg-gray-900">
-        <div
-          className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7)), url("/images/Banner/1.png")',
-          }}
-        >
-          <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
-            <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
-              {specialization ? `${specialization} Educators` : 'Our Expert Educators'}
-            </h1>
-            <h2 className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
-              {specialization 
-                ? `Learn from expert ${specialization} educators across multiple subjects.` 
-                : 'Learn from India\'s top educators across multiple subjects. Discover mentors who inspire and guide you to success.'}
-            </h2>
-
-            {/* Search Bar */}
-            <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
-              <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
-                <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
-                  <Search className="h-5 w-5" />
-                </div>
-                <input
-                  className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
-                  placeholder="Search for educators, subjects, or keywords..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <button
-                  onClick={() => setSearchQuery(searchQuery.trim())}
-                  className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
-                >
-                  Search
-                </button>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
+      {heroSection}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Control Bar */}
         <div className="sticky top-0 z-40 -mx-4 md:mx-0 flex flex-col gap-4 bg-gray-50 dark:bg-gray-800/95 backdrop-blur-sm p-4 md:rounded-2xl md:bg-white dark:bg-gray-900 md:shadow-sm lg:flex-row lg:items-center lg:justify-between border-b md:border border-gray-200 dark:border-gray-700 transition-all mb-6">
           {/* Subject Pills */}
           <div className="flex gap-2 overflow-x-auto pb-1 lg:pb-0 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-            {subjects.map((subject) => (
+            {SUBJECT_TABS.map((subject) => (
               <button
                 key={subject}
-                onClick={() => setActiveTab(subject)}
+                onClick={() => {
+                  setActiveTab(subject);
+                  if (subject !== "All") setSortOption("none");
+                }}
                 className={`flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-full px-5 text-sm font-medium transition-all ${
                   activeTab === subject
                     ? "bg-blue-600 text-white shadow-md shadow-blue-200"
@@ -348,7 +355,9 @@ const EducatorsPage = () => {
                     setSearchQuery("");
                     setActiveTab("All");
                     if (specialization) {
-                      window.location.href = "/educators";
+                      // A full reload used to reset the sort as well
+                      setSortOption("none");
+                      router.push("/educators");
                     }
                   }}
                   className="mt-6 rounded-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-6 py-2.5 text-sm font-bold text-blue-600 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800"

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { fetchLiveClassBySlug, fetchLiveClassById } from "@/components/server/exams/iit-jee/routes";
 import Loading from "@/components/Common/Loading";
 import {
@@ -9,29 +9,37 @@ import {
   FaCalendarAlt,
   FaUsers,
   FaGraduationCap,
-  FaVideo,
 } from "react-icons/fa";
-import { MdSchool } from "react-icons/md";
 import { IoPersonSharp } from "react-icons/io5";
 import EnrollButton from "@/components/Common/EnrollButton";
 import ShareButton from "@/components/Common/ShareButton";
-import { isAuthenticated } from "@/utils/auth";
+
+const formatDate = (dateString) => {
+  if (!dateString) return "TBD";
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const formatTime = (dateString) => {
+  if (!dateString) return "TBD";
+  const date = new Date(dateString);
+  return date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 const LiveClassDetailsPage = ({ params }) => {
+  const { slug: id } = React.use(params);
   const [liveClass, setLiveClass] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [id, setId] = useState(null);
   const [studentId, setStudentId] = useState(null);
-  const [isEnrolled, setIsEnrolled] = useState(false);
-
-  useEffect(() => {
-    const resolveParams = async () => {
-      const resolvedParams = await params;
-      setId(resolvedParams.slug);
-    };
-    resolveParams();
-  }, [params]);
 
   useEffect(() => {
     // Resolve student ID from localStorage if available
@@ -84,10 +92,10 @@ const LiveClassDetailsPage = ({ params }) => {
     fetchLiveClassDetails();
   }, [id]);
 
-  useEffect(() => {
-    if (!liveClass || !studentId) return;
+  const isEnrolled = useMemo(() => {
+    if (!liveClass || !studentId) return false;
 
-    const enrolled = Array.isArray(liveClass.enrolledStudents)
+    return Array.isArray(liveClass.enrolledStudents)
       ? liveClass.enrolledStudents.some((entry) => {
           const entryId =
             typeof entry === "string"
@@ -102,42 +110,7 @@ const LiveClassDetailsPage = ({ params }) => {
           return entryId && entryId.toString() === studentId.toString();
         })
       : false;
-
-    setIsEnrolled(enrolled);
   }, [liveClass, studentId]);
-
-  const formatDate = (dateString) => {
-    if (!dateString) return "TBD";
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  };
-
-  const formatTime = (dateString) => {
-    if (!dateString) return "TBD";
-    const date = new Date(dateString);
-    return date.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const getYouTubeEmbedUrl = (url) => {
-    if (!url) return null;
-    let videoId = null;
-    if (url.includes("youtu.be/")) {
-      videoId = url.split("youtu.be/")[1].split("?")[0];
-    } else if (url.includes("youtube.com/watch?v=")) {
-      videoId = url.split("v=")[1].split("&")[0];
-    } else if (url.includes("youtube.com/embed/")) {
-      return url;
-    }
-    return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
-  };
 
   const seatsFilled = liveClass?.enrolledStudents?.length || 0;
   const seatLimit = liveClass?.maxStudents || 0;
@@ -345,7 +318,7 @@ const LiveClassDetailsPage = ({ params }) => {
                 price={liveClass.liveClassesFee}
                 joinLabel="Enroll Now"
                 initialEnrolled={isEnrolled}
-                onEnrollmentSuccess={({ alreadyEnrolled }) => {
+                onEnrollmentSuccess={() => {
                   const link =
                     liveClass?.liveClassLink ||
                     liveClass?.classLink ||
@@ -356,11 +329,9 @@ const LiveClassDetailsPage = ({ params }) => {
                     window.open(link, "_blank", "noopener,noreferrer");
                   }
 
-                  const target = studentId
-                    ? `/profile/student/${studentId}?tab=liveclasses`
-                    : "/profile?tab=liveclasses";
-
-                  window.location.href = target;
+                  if (studentId) {
+                    window.location.href = `/profile/student/${studentId}?tab=liveclasses`;
+                  }
                   return true;
                 }}
                 className="w-full bg-blue-600 text-white py-3 px-6 rounded-full font-semibold hover:bg-blue-700 transition-colors shadow-sm"

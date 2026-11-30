@@ -9,9 +9,7 @@ const TestResultRow = ({
   index,
   resolvedResult,
   getSeries,
-  getResultId,
 }) => {
-  const resultId = getResultId(result);
   const currentResult = resolvedResult || result;
 
   // Normalize score fields so both server and offline submissions render correctly.
@@ -91,7 +89,7 @@ const TestResultRow = ({
               const slug = seriesSlug;
               return slug ? (
                 <Link
-                  href={`/live-test/series/${slug}`}
+                  href={`/test-series/${slug}`}
                   className="text-xs text-blue-600 hover:underline"
                   title={title}
                 >

@@ -7,6 +7,7 @@ const nextConfig = {
     process.env.NEXT_DIST_DIR ||
     (process.env.NODE_ENV === "development" ? ".next-dev" : ".next"),
   images: {
+    minimumCacheTTL: 86400,
     remotePatterns: [
       {
         protocol: "https",
@@ -28,6 +29,20 @@ const nextConfig = {
         hostname: "**",
       },
     ],
+  },
+  experimental: {
+    optimizePackageImports: ["@heroui/react"],
+  },
+  async redirects() {
+    return [
+      // The server's test-series notifications link to /student-test-series/<id or slug>
+      // (also stored on existing notifications). /test-series/[slug] accepts both.
+      {
+        source: "/student-test-series/:id",
+        destination: "/test-series/:id",
+        permanent: false,
+      },
+    ];
   },
 };
 

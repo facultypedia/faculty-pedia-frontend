@@ -1,10 +1,37 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Search, ChevronDown, X } from "lucide-react";
 import Loading from "@/components/Common/Loading";
 import { getAllCourses } from "@/components/server/course.routes";
 import CourseCard from "@/components/Courses/CourseCard";
+import { queryKeys } from "@/lib/query-keys";
+import { isEducatorActive } from "@/utils/educatorStatus";
+
+const ALL_COURSES_PARAMS = { includePast: true, limit: 200 };
+const EMPTY_COURSES = [];
+
+const unwrapCourses = (response) =>
+  Array.isArray(response?.courses)
+    ? response.courses
+    : Array.isArray(response?.data?.courses)
+    ? response.data.courses
+    : Array.isArray(response?.data)
+    ? response.data
+    : Array.isArray(response)
+    ? response
+    : [];
+
+// Accepts various spellings/cases for One to All
+const ONE_TO_ALL_TYPES = new Set([
+  "one to all",
+  "one-to-all",
+  "ota",
+  "1-all",
+  "one2all",
+  "one 2 all",
+]);
 
 const normalizeText = (value) =>
   (value ?? "")
@@ -26,32 +53,15 @@ const isOneToAllCourse = (item) => {
     .filter(Boolean)
     .map(normalizeText);
 
-  // Accepts various spellings/cases for One to All
   const hasOneToAllType = typeCandidates.some((value) =>
-    [
-      "one to all",
-      "one-to-all",
-      "ota",
-      "1-all",
-      "one2all",
-      "one 2 all"
-    ].includes(value)
+    ONE_TO_ALL_TYPES.has(value)
   );
 
   // Optionally, you could check for maxStudents > 1 if needed
   return hasOneToAllType;
 };
 
-const isEducatorActive = (educator) => {
-  if (!educator || typeof educator === "string") return true;
-  const status = (educator.status || "").toLowerCase();
-  return status !== "inactive" && status !== "disabled" && status !== "banned";
-};
-
 const OneToAllLiveCoursesPage = () => {
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedSubjects, setSelectedSubjects] = useState([]);
   const [sortBy, setSortBy] = useState("default");
@@ -59,36 +69,28 @@ const OneToAllLiveCoursesPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const filterRef = useRef(null);
 
-  useEffect(() => {
-    const fetchCourses = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await getAllCourses({ includePast: true, limit: 200 });
-        let allCourses = [];
-        if (Array.isArray(response?.courses)) {
-          allCourses = response.courses;
-        } else if (Array.isArray(response?.data?.courses)) {
-          allCourses = response.data.courses;
-        } else if (Array.isArray(response?.data)) {
-          allCourses = response.data;
-        } else if (Array.isArray(response)) {
-          allCourses = response;
-        }
-        setCourses(
-          allCourses.filter(isOneToAllCourse).filter((c) => {
-            const edu = c?.educator || c?.educatorID || c?.educatorId;
-            return isEducatorActive(edu);
-          })
-        );
-      } catch (err) {
-        setError(err.message || "Failed to load One to All courses");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchCourses();
-  }, []);
+  const {
+    data: allCourses = EMPTY_COURSES,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: queryKeys.courses.list(ALL_COURSES_PARAMS),
+    queryFn: async () =>
+      unwrapCourses(await getAllCourses(ALL_COURSES_PARAMS)),
+  });
+
+  const courses = useMemo(
+    () =>
+      allCourses.filter(isOneToAllCourse).filter((c) => {
+        const edu = c?.educator || c?.educatorID || c?.educatorId;
+        return isEducatorActive(edu);
+      }),
+    [allCourses]
+  );
+
+  const error = queryError
+    ? queryError.message || "Failed to load One to All courses"
+    : null;
 
   useEffect(() => {
     const handler = (e) => {
@@ -127,7 +129,7 @@ const OneToAllLiveCoursesPage = () => {
 
   const activeFilterCount = selectedSubjects.length + (sortBy !== "default" ? 1 : 0);
 
-  const getFilteredCourses = () => {
+  const filteredCourses = useMemo(() => {
     let filtered = [...courses];
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -152,57 +154,71 @@ const OneToAllLiveCoursesPage = () => {
     else if (sortBy === "date-desc") filtered.sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
     else if (sortBy === "duration-asc") filtered.sort((a, b) => (a.classDuration || 0) - (b.classDuration || 0));
     return filtered;
-  };
+  }, [courses, searchQuery, selectedSubjects, sortBy]);
 
-  const filteredCourses = getFilteredCourses();
+  const heroSection = (
+    <div className="relative w-full bg-white dark:bg-gray-900">
+      <div
+        className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)), url("/images/Banner/1.png")',
+        }}
+      >
+        <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
+          <span className="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-400/30 text-blue-200 text-xs font-semibold px-4 py-1.5 rounded-full backdrop-blur-sm">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+            Group · One to All
+          </span>
+          <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
+            One-to-All Live Courses
+          </h1>
+          <p className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
+            Join interactive group sessions led by top educators. Learn collaboratively and benefit from a shared classroom experience.
+          </p>
+          {/* Search Bar */}
+          <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
+            <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
+              <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
+                <Search className="h-5 w-5" />
+              </div>
+              <input
+                className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
+                placeholder="Search by title, subject, or educator..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+              <button
+                onClick={() => setSearchQuery(searchInput.trim())}
+                className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
+              >
+                Search
+              </button>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
-  if (loading) return <Loading />;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
+        {heroSection}
+        <Loading
+          variant="card-grid"
+          count={6}
+          message="Loading One to All Courses"
+          className="min-h-100"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
       {/* Hero Banner */}
-      <div className="relative w-full bg-white dark:bg-gray-900">
-        <div
-          className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)), url("/images/Banner/1.png")',
-          }}
-        >
-          <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
-            <span className="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-400/30 text-blue-200 text-xs font-semibold px-4 py-1.5 rounded-full backdrop-blur-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-              Group · One to All
-            </span>
-            <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
-              One-to-All Live Courses
-            </h1>
-            <p className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
-              Join interactive group sessions led by top educators. Learn collaboratively and benefit from a shared classroom experience.
-            </p>
-            {/* Search Bar */}
-            <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
-              <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
-                <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
-                  <Search className="h-5 w-5" />
-                </div>
-                <input
-                  className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
-                  placeholder="Search by title, subject, or educator..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                />
-                <button
-                  onClick={() => setSearchQuery(searchInput.trim())}
-                  className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
-                >
-                  Search
-                </button>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
+      {heroSection}
 
       <main className="max-w-360 mx-auto px-4 md:px-10 lg:px-20 py-8">
         {/* Page Header + Filter */}

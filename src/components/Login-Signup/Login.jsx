@@ -8,6 +8,7 @@ import { LuLoaderCircle, LuMail, LuLock } from "react-icons/lu";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
 import { loginUser } from "@/components/server/auth/auth.routes";
 import { setAuthToken, setSession } from "@/utils/auth";
+import { getSafeRedirectPath } from "@/utils/userRole";
 import Image from "next/image";
 
 const Login = ({
@@ -77,9 +78,6 @@ const Login = ({
 
       // Block cross-role logins and show a helpful error
       if (restrictToRole === "student" && response.userType === "educator") {
-        const educatorUrl =
-          process.env.NEXT_PUBLIC_EDUCATOR_DASHBOARD_URL ||
-          "https://educator.facultypedia.com";
         toast.error(
           `This is the student portal. Your educator account should sign in at the educator dashboard.`
         );
@@ -136,13 +134,12 @@ const Login = ({
           )
         );
       }
-      console.log("Login successful:", response);
       // Handle navigation
       if (onLoginSuccess) {
         await onLoginSuccess(response.userData, response.userType);
       } else {
         const urlParams = new URLSearchParams(window.location.search);
-        const redirectUrl = urlParams.get("redirect");
+        const redirectUrl = getSafeRedirectPath(urlParams.get("redirect"), null);
         const educatorDashboardBaseUrl = (
           process.env.NEXT_PUBLIC_EDUCATOR_DASHBOARD_URL ||
           (process.env.NODE_ENV === "production"
@@ -151,11 +148,9 @@ const Login = ({
         )
           .trim()
           .replace(/\/+$/, "");
-        const destination = redirectUrl
-          ? decodeURIComponent(redirectUrl)
-          : response.userType === "student"
-          ? "/"
-          : educatorDashboardBaseUrl;
+        const destination =
+          redirectUrl ||
+          (response.userType === "student" ? "/" : educatorDashboardBaseUrl);
 
         if (destination.startsWith("http")) {
           window.location.href = destination;
@@ -178,16 +173,6 @@ const Login = ({
       <div className="w-full max-w-225 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-160 border border-slate-100 dark:border-slate-800">
         {/* Left Panel - Brand/Welcome */}
         <div className="relative w-full md:w-5/12 bg-linear-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 p-10 flex flex-col justify-between">
-          {/* Brand Label */}
-          {/* <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
-              <LuGraduationCap className="h-5 w-5" />
-            </div>
-            <span className="text-slate-900 dark:text-white text-sm font-bold tracking-tight">
-              Facultypedia
-            </span>
-          </div> */}
-
           {/* Welcome Content */}
           <div className="my-auto relative z-10 pt-8">
             <h2 className="text-[#0e121b] dark:text-white tracking-tight text-[28px] font-bold leading-tight mb-3">
@@ -204,8 +189,9 @@ const Login = ({
                 <Image
                   src="/images/placeholders/login_page_image.png"
                   alt="Abstract Illustration"
-                  layout="fill"
-                  objectFit="cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 375px"
+                  className="object-cover"
                 />
               </div>
               <div className="absolute inset-0 bg-linear-to-t from-blue-100/50 dark:from-slate-900/80 to-transparent"></div>

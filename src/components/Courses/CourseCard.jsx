@@ -2,11 +2,11 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { MdSchool, MdAccessTime, MdCalendarToday } from "react-icons/md";
-import { IoStarSharp } from "react-icons/io5";
 import { FaBook } from "react-icons/fa";
+import CourseTypeBadge from "@/components/Courses/CourseTypeBadge";
+import { isOneToOneCourse } from "@/lib/course-type";
 
 const DEFAULT_COURSE_IMAGE = "/images/placeholders/card-16x9.svg";
-const DEFAULT_EDUCATOR_IMAGE = "/images/placeholders/educator-fallback.svg";
 const HEX_OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 
 const sanitizeImageUrl = (value, fallback) => {
@@ -58,40 +58,20 @@ const CourseCard = ({ course }) => {
     course?.image ||
     course?.courseThumbnail;
 
-  const rawEducatorAvatar =
-    educatorSource?.profilePicture ||
-    course?.educatorProfilePicture ||
-    course?.educatorPhoto;
-
   const sanitizedCourseImage = sanitizeImageUrl(
     rawCourseImage,
     DEFAULT_COURSE_IMAGE
   );
-  const sanitizedEducatorAvatar = sanitizeImageUrl(
-    rawEducatorAvatar,
-    DEFAULT_EDUCATOR_IMAGE
-  );
 
   const [heroImageSrc, setHeroImageSrc] = useState(sanitizedCourseImage);
-  const [avatarSrc, setAvatarSrc] = useState(sanitizedEducatorAvatar);
 
   useEffect(() => {
     setHeroImageSrc(sanitizedCourseImage);
   }, [sanitizedCourseImage]);
 
-  useEffect(() => {
-    setAvatarSrc(sanitizedEducatorAvatar);
-  }, [sanitizedEducatorAvatar]);
-
   const handleHeroImageError = () => {
     if (heroImageSrc !== DEFAULT_COURSE_IMAGE) {
       setHeroImageSrc(DEFAULT_COURSE_IMAGE);
-    }
-  };
-
-  const handleAvatarError = () => {
-    if (avatarSrc !== DEFAULT_EDUCATOR_IMAGE) {
-      setAvatarSrc(DEFAULT_EDUCATOR_IMAGE);
     }
   };
 
@@ -122,14 +102,8 @@ const CourseCard = ({ course }) => {
     return trimmed;
   })();
 
-  const educatorAvatar =
-    educatorSource?.profilePicture?.url ||
-    educatorSource?.profilePicture ||
-    educatorSource?.profilePicture ||
-    course?.educatorProfilePicture ||
-    "/images/placeholders/square.svg";
-
   const hasEducator = Boolean(educatorSource || educatorName);
+  const isOneToOne = isOneToOneCourse(course);
 
   return (
     <div className="group relative flex flex-col rounded-2xl bg-white dark:bg-gray-900 p-5 shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)] h-full overflow-hidden">
@@ -163,6 +137,9 @@ const CourseCard = ({ course }) => {
       </div>
 
       <div className="flex flex-col flex-1">
+        {/* Course Type (kept off the thumbnail so it never overlaps exam badges) */}
+        <CourseTypeBadge courseType={course?.courseType} className="mb-2" />
+
         {/* Course Title */}
         <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2 leading-tight line-clamp-2">
           {course.title}
@@ -196,18 +173,20 @@ const CourseCard = ({ course }) => {
 
         {/* Course Details Grid */}
         <div className="space-y-3 mb-4">
-          {/* Start Date */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-              <MdCalendarToday className="w-4 h-4 mr-2 text-orange-700" />
-              <span className="font-medium">Starts:</span>
+          {/* Start Date — 1-1 courses are scheduled individually, so no fixed start */}
+          {!isOneToOne && course.startDate && (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                <MdCalendarToday className="w-4 h-4 mr-2 text-orange-700" />
+                <span className="font-medium">Starts:</span>
+              </div>
+              <span className="text-sm text-gray-800 dark:text-gray-200 font-medium">
+                {formatDate(course.startDate)}
+              </span>
             </div>
-            <span className="text-sm text-gray-800 dark:text-gray-200 font-medium">
-              {formatDate(course.startDate)}
-            </span>
-          </div>
+          )}
 
-          {course.courseType !== "one-to-one" && (
+          {!isOneToOne && (
             <div className="flex items-center justify-between">
               <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
                 <MdAccessTime className="w-4 h-4 mr-2 text-purple-700" />
@@ -272,4 +251,4 @@ const CourseCard = ({ course }) => {
   );
 };
 
-export default CourseCard;
+export default React.memo(CourseCard);

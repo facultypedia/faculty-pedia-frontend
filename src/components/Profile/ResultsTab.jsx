@@ -84,8 +84,6 @@ const ResultsTab = ({
     };
   })();
 
-  const sparkData = dedupedByTest.slice(0, 8);
-
   return (
     <div className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800">
       <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
@@ -134,36 +132,6 @@ const ResultsTab = ({
               <p className="text-xs text-gray-500 dark:text-gray-400">Top performance</p>
             </div>
           </div>
-
-          {/* <div className="mt-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">Recent performance</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Last {sparkData.length} attempts</p>
-            </div>
-            <div className="flex items-end gap-2 h-24">
-              {sparkData.map((r, idx) => {
-                const height = Math.max(8, Math.min(100, r.percentage));
-                const dateLabel = r.submittedAt
-                  ? new Date(r.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-                  : `#${idx + 1}`;
-                return (
-                  <div key={idx} className="flex-1 flex flex-col items-center gap-1 h-full">
-                    <div
-                      className="w-full max-w-[20px] rounded-t-md bg-emerald-500"
-                      style={{ height: `${height}%`, minHeight: "8px" }}
-                      title={`${r.percentage}% on ${dateLabel}`}
-                    />
-                    <span className="text-[10px] text-gray-500 dark:text-gray-400" title={dateLabel}>
-                      {r.percentage}%
-                    </span>
-                  </div>
-                );
-              })}
-              {sparkData.length === 0 && (
-                <div className="text-xs text-gray-500 dark:text-gray-400">No attempts yet</div>
-              )}
-            </div>
-          </div> */}
         </div>
       )}
       <div className="overflow-hidden">
@@ -205,7 +173,6 @@ const ResultsTab = ({
                       index={index}
                       resolvedResult={resolvedResult}
                       getSeries={getSeries}
-                      getResultId={getResultId}
                     />
                   );
                 })}

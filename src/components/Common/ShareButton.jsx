@@ -38,7 +38,6 @@ const ShareButton = ({
   className = "",
   idleLabel = "",
   copiedLabel = "Link copied",
-  sharedLabel = "Shared",
   errorLabel = "Try again",
   onShared,
   useCurrentUrl = false,

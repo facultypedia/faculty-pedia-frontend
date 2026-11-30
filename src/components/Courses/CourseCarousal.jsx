@@ -3,14 +3,13 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Autoplay } from "swiper/modules";
+import { Autoplay } from "swiper/modules";
 import Link from "next/link";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "react-icons/ri";
 import CourseCard from "@/components/Courses/CourseCard";
 
 // Import Swiper styles
 import "swiper/css";
-import "swiper/css/navigation";
 import Loading from "../Common/Loading";
 import { getCoursesBySpecialization } from "../server/course.routes";
 import {
@@ -19,6 +18,9 @@ import {
   getAllEducators,
 } from "../server/educators.routes";
 import CarouselFallback from "../Common/CarouselFallback";
+import { isEducatorActive } from "@/utils/educatorStatus";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
 
 const CourseCarousel = ({
   title = "Our Top Courses",
@@ -66,12 +68,6 @@ const CourseCarousel = ({
     course.educatorId ||
     course.creator ||
     course.instructor;
-
-  const isEducatorActive = (educator) => {
-    if (!educator || typeof educator === "string") return true;
-    const status = (educator.status || "").toLowerCase();
-    return status !== "inactive" && status !== "disabled" && status !== "banned";
-  };
 
   const deriveEducatorName = (educatorObj, course) => {
     if (educatorObj && typeof educatorObj === "object") {
@@ -269,7 +265,12 @@ const CourseCarousel = ({
       setLoading(true);
       setError(null);
       try {
-        const response = await getCoursesBySpecialization(specialization);
+        const response = await queryClient.fetchQuery({
+          queryKey: queryKeys.courses.bySpecialization(specialization),
+          queryFn: () => getCoursesBySpecialization(specialization),
+          staleTime: 0,
+          retry: false,
+        });
 
         // Handle different response structures
         let courses = [];
@@ -417,7 +418,7 @@ const CourseCarousel = ({
 
           {/* Swiper Carousel */}
           <Swiper
-            modules={[Navigation, Autoplay]}
+            modules={[Autoplay]}
             onSwiper={setSwiperRef}
             spaceBetween={16}
             slidesPerView={1}

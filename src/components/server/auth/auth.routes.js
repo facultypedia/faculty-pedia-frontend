@@ -38,21 +38,6 @@ const formatAuthResponse = (payload, type) => ({
   userData: extractUserData(payload, type),
 });
 
-export const loginStudent = async (data) => {
-  try {
-    const response = await API_CLIENT.post("/api/auth/login-student", data);
-    return response.data;
-  } catch (error) {
-    // Only log non-authentication errors
-    const isAuthError =
-      error.response?.status === 400 || error.response?.status === 401;
-    if (!isAuthError) {
-      console.error("Error during student login:", error);
-    }
-    throw error;
-  }
-};
-
 export const signupStudent = async (data) => {
   try {
     const response = await API_CLIENT.post("/api/auth/signup-student", data);
@@ -152,22 +137,6 @@ export const loginUser = async (email, password, allowEducatorFallback = true) =
       error.response?.status === 400 || error.response?.status === 401;
     if (!isAuthError) {
       console.error("Error during login:", error);
-    }
-    throw error;
-  }
-};
-
-// Legacy functions for backward compatibility
-export const loginEducator = async (data) => {
-  try {
-    const response = await API_CLIENT.post("/api/auth/ed-login", data);
-    return response.data;
-  } catch (error) {
-    // Only log non-authentication errors
-    const isAuthError =
-      error.response?.status === 400 || error.response?.status === 401;
-    if (!isAuthError) {
-      console.error("Error during educator login:", error);
     }
     throw error;
   }

@@ -21,7 +21,6 @@ import {
 } from "react-icons/fi";
 import { TbCurrencyRupee } from "react-icons/tb";
 import Image from "next/image";
-import Link from "next/link";
 import EnrollButton from "@/components/Common/EnrollButton";
 
 const StudentWebinarDetailPage = () => {
@@ -35,7 +34,7 @@ const StudentWebinarDetailPage = () => {
   const [attendanceVerified, setAttendanceVerified] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [studentId, setStudentId] = useState(null);
-  const [canShowLinks, setCanShowLinks] = useState(false);
+  const canShowLinks = attendanceVerified && !!webinar;
 
   const resolvedDescription = useMemo(() => {
     if (!webinar) return "";
@@ -151,22 +150,15 @@ const StudentWebinarDetailPage = () => {
     }
   }, [webinar, studentId]);
 
-  useEffect(() => {
-    if (attendanceVerified && webinar) {
-      setCanShowLinks(true);
-    }
-  }, [attendanceVerified, webinar]);
-
   const verifyAttendance = async () => {
     if (!studentId || !id) return;
 
     try {
       setVerifying(true);
-      const response = await verifyWebinarAttendance(id, studentId);
+      await verifyWebinarAttendance(id, studentId, webinar);
 
       // If the API call succeeds, the student is enrolled
       setAttendanceVerified(true);
-      setCanShowLinks(true);
       toast.success("Access verified successfully");
     } catch (err) {
       console.error("Attendance verification failed:", err);
@@ -181,26 +173,6 @@ const StudentWebinarDetailPage = () => {
       }
     } finally {
       setVerifying(false);
-    }
-  };
-
-  const checkIfCanShowLinks = () => {
-    if (!webinar || !attendanceVerified) return;
-    setCanShowLinks(true);
-  };
-
-  const formatTime = (timeString) => {
-    try {
-      if (timeString && timeString.includes(":")) {
-        const [hours, minutes] = timeString.split(":");
-        const hour = parseInt(hours);
-        const ampm = hour >= 12 ? "PM" : "AM";
-        const displayHour = hour % 12 || 12;
-        return `${displayHour}:${minutes} ${ampm}`;
-      }
-      return timeString || "";
-    } catch (e) {
-      return timeString || "";
     }
   };
 
@@ -311,6 +283,7 @@ const StudentWebinarDetailPage = () => {
                     src={getImageUrl(webinar.image)}
                     alt={webinar.title}
                     fill
+                    sizes="(max-width: 1024px) 100vw, 66vw"
                     className="object-cover"
                   />
                 ) : (
@@ -369,7 +342,6 @@ const StudentWebinarDetailPage = () => {
                       className="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold shadow hover:bg-blue-700"
                       onEnrollmentSuccess={() => {
                         setAttendanceVerified(true);
-                        setCanShowLinks(true);
                         if (webinar.webinarLink) {
                           window.open(webinar.webinarLink, "_blank");
                           return true;
@@ -521,6 +493,7 @@ const StudentWebinarDetailPage = () => {
                         src={getImageUrl(webinar.educatorId.image)}
                         alt={`${webinar.educatorId.firstName} ${webinar.educatorId.lastName}`}
                         fill
+                        sizes="48px"
                         className="object-cover rounded-full"
                       />
                     </div>

@@ -33,8 +33,6 @@
     "**/*.tsx",
     ".next/dev/types/**/*.ts",
     ".next/types/**/*.ts",
-    ".next/types/app/test-result/[id]/page.tsx",
-    ".next/types/app/test-result/page.tsx",
     "next-env.d.ts",
     ".next-dev/types/**/*.ts"
   ],

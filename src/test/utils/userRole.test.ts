@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   getUserRole,
   getUserData,
@@ -7,7 +7,7 @@ import {
   isEducator,
   clearUserData,
   getDashboardUrl,
-  getProfileUrl,
+  getSafeRedirectPath,
 } from "@/utils/userRole";
 
 const STUDENT_DATA = JSON.stringify({ _id: "stu123", name: "Alice", email: "alice@test.com" });
@@ -147,9 +147,9 @@ describe("userRole utilities", () => {
       expect(getDashboardUrl()).toBe("/");
     });
 
-    it("returns '/exams' for students", () => {
+    it("returns '/' for students", () => {
       localStorage.setItem("user-role", "student");
-      expect(getDashboardUrl()).toBe("/exams");
+      expect(getDashboardUrl()).toBe("/");
     });
 
     it("returns educator dashboard URL for educators (uses env or default)", () => {
@@ -161,21 +161,34 @@ describe("userRole utilities", () => {
     });
   });
 
-  // ─── getProfileUrl ───────────────────────────────────────────────────────────
+  // ─── getSafeRedirectPath ─────────────────────────────────────────────────────
 
-  describe("getProfileUrl", () => {
-    it("returns '/' when no role is set", () => {
-      expect(getProfileUrl()).toBe("/");
+  describe("getSafeRedirectPath", () => {
+    it.each([
+      "/",
+      "/course-panel?courseId=abc123",
+      "/exams/neet/test-series/some-slug",
+      "/profile/student/stu123?tab=results#top",
+    ])("accepts same-origin path %s", (path) => {
+      expect(getSafeRedirectPath(path)).toBe(path);
     });
 
-    it("returns '/profile' for students", () => {
-      localStorage.setItem("user-role", "student");
-      expect(getProfileUrl()).toBe("/profile");
+    it.each([
+      "//evil.com",
+      "/\\evil.com",
+      "/\t/evil.com",
+      "/\\/evil.com",
+      "https://evil.com",
+      "javascript:alert(1)",
+      "evil.com",
+      "",
+    ])("rejects %j and returns the fallback", (value) => {
+      expect(getSafeRedirectPath(value, "/fallback")).toBe("/fallback");
     });
 
-    it("returns '/educator/profile' for educators", () => {
-      localStorage.setItem("user-role", "educator");
-      expect(getProfileUrl()).toBe("/educator/profile");
+    it("returns the fallback for missing values", () => {
+      expect(getSafeRedirectPath(null)).toBe("/");
+      expect(getSafeRedirectPath(undefined, null)).toBeNull();
     });
   });
 });

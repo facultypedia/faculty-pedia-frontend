@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Autoplay } from "swiper/modules";
+import { Autoplay } from "swiper/modules";
 import Link from "next/link";
 import {
   MdOutlineKeyboardArrowLeft,
@@ -12,10 +12,12 @@ import UpcomingWebinarCard from "./UpcomingWebinarCard";
 import CarouselFallback from "../Common/CarouselFallback";
 
 import "swiper/css";
-import "swiper/css/navigation";
 import { fetchWebinarsBySpecialization } from "../server/exams/iit-jee/routes";
 import { getEducatorsBySpecialization } from "../server/educators.routes";
 import Loading from "../Common/Loading";
+import { isEducatorActive } from "@/utils/educatorStatus";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
 
 /**
  * Props:
@@ -23,12 +25,6 @@ import Loading from "../Common/Loading";
  * - specialization?: 'IIT-JEE' | 'NEET' | 'CBSE'
  * - viewMoreLink?: string
  */
-const isEducatorActive = (educator) => {
-  if (!educator || typeof educator === "string") return true;
-  const status = (educator.status || "").toLowerCase();
-  return status !== "inactive" && status !== "disabled" && status !== "banned";
-};
-
 const UpcomingWebinarCarousel = ({
   title = "Upcoming Webinars",
   specialization = "IIT-JEE",
@@ -46,7 +42,12 @@ const UpcomingWebinarCarousel = ({
       try {
         const [webinarRes, educatorRes] = await Promise.allSettled([
           fetchWebinarsBySpecialization(specialization, { upcoming: true }),
-          getEducatorsBySpecialization(specialization),
+          queryClient.fetchQuery({
+            queryKey: queryKeys.educators.bySpecialization(specialization),
+            queryFn: () => getEducatorsBySpecialization(specialization),
+            staleTime: 0,
+            retry: false,
+          }),
         ]);
 
         const webinarsData =
@@ -170,7 +171,7 @@ const UpcomingWebinarCarousel = ({
           </button>
 
           <Swiper
-            modules={[Navigation, Autoplay]}
+            modules={[Autoplay]}
             onSwiper={setSwiperRef}
             spaceBetween={24}
             slidesPerView={1}

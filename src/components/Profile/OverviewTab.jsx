@@ -8,7 +8,6 @@ import {
   FiUsers,
   FiAward,
   FiCalendar,
-  FiClock,
   FiVideo,
 } from "react-icons/fi";
 import { getEnrolledLiveClasses } from "@/components/server/student/student.routes";
@@ -311,7 +310,7 @@ const OverviewTab = ({
                             }
                             return slug ? (
                               <Link
-                                href={`/live-test/series/${slug}`}
+                                href={`/test-series/${slug}`}
                                 className="text-sm font-semibold text-blue-600 hover:underline"
                                 title={title}
                               >

@@ -76,7 +76,7 @@ export const getDashboardUrl = () => {
   const role = getUserRole();
   switch (role) {
     case 'student':
-      return '/exams';
+      return '/';
     case 'educator': {
       const baseUrl = (
         process.env.NEXT_PUBLIC_EDUCATOR_DASHBOARD_URL ||
@@ -94,17 +94,26 @@ export const getDashboardUrl = () => {
 };
 
 /**
- * Get the appropriate profile URL for the current user
- * @returns {string} Profile URL
+ * Return `value` when it is a same-origin relative path (such as the
+ * `?redirect=` param set by middleware), otherwise `fallback`. This prevents
+ * open redirects through values like "//evil.com", "/\evil.com" or full URLs.
+ * @param {string | null | undefined} value
+ * @param {string | null} fallback
+ * @returns {string | null}
  */
-export const getProfileUrl = () => {
-  const role = getUserRole();
-  switch (role) {
-    case 'student':
-      return '/profile';
-    case 'educator':
-      return '/educator/profile';
-    default:
-      return '/';
+export const getSafeRedirectPath = (value, fallback = '/') => {
+  if (typeof value !== 'string') return fallback;
+  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
+    return fallback;
   }
+  // Resolve it the way a browser would: URL parsing drops tabs and newlines and
+  // treats "\" as "/", so "/\t/evil.com" resolves to another origin.
+  try {
+    const base = 'http://localhost';
+    if (new URL(value, base).origin !== base) return fallback;
+  } catch {
+    return fallback;
+  }
+
+  return value;
 };

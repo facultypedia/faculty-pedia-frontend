@@ -2,16 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
 import ProfileSkeleton from "./ProfileSkeleton";
 import OverviewTab from "./OverviewTab";
-import CoursesTab from "./CoursesTab";
-import ResultsTab from "./ResultsTab";
-import EducatorsTab from "./EducatorsTab";
-import WebinarsTab from "./WebinarsTab";
-import TestSeriesTab from "./TestSeriesTab";
-import MessagesTab from "./MessagesTab";
 import EditProfileModal from "./EditProfileModal";
-import LiveClassesTab from "./LiveClassesTab";
 import { getCoursesByIds } from "../server/course.routes";
 import { getTestSeriesById } from "../server/test-series.route";
 import { updateStudentProfile } from "../server/student/student.routes";
@@ -24,6 +20,36 @@ import toast from "react-hot-toast";
 import { Bell, Loader2, RefreshCcw } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+
+const TabFallback = () => (
+  <div className="flex justify-center py-12">
+    <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+  </div>
+);
+
+const CoursesTab = dynamic(() => import("./CoursesTab"), {
+  loading: TabFallback,
+});
+const ResultsTab = dynamic(() => import("./ResultsTab"), {
+  loading: TabFallback,
+});
+const EducatorsTab = dynamic(() => import("./EducatorsTab"), {
+  loading: TabFallback,
+});
+const WebinarsTab = dynamic(() => import("./WebinarsTab"), {
+  loading: TabFallback,
+});
+const TestSeriesTab = dynamic(() => import("./TestSeriesTab"), {
+  loading: TabFallback,
+});
+const MessagesTab = dynamic(() => import("./MessagesTab"), {
+  loading: TabFallback,
+});
+const LiveClassesTab = dynamic(() => import("./LiveClassesTab"), {
+  loading: TabFallback,
+});
+
+const EMPTY_ARRAY = [];
 
 const CLASS_LABELS = {
   "class-6th": "Class 6th",
@@ -60,10 +86,10 @@ const StudentDashboard = ({
   error = null,
   isOwnProfile = false,
   onProfileUpdate, // Optional callback for parent component
-  onRefresh,
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("overview");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -210,18 +236,14 @@ const StudentDashboard = ({
 
   const {
     name,
-    email,
-    mobileNumber,
     image,
-    username,
     specialization,
     class: academicClass,
-    joinedAt,
-    courses = [],
+    courses = EMPTY_ARRAY,
     followingEducators = [],
-    tests: rawTests = [], // expected to include testSeriesId | seriesId
-    testSeries: rawTestSeries = [],
-    results: rawResults = [], // expected to include seriesId referencing test series
+    tests: rawTests = EMPTY_ARRAY, // expected to include testSeriesId | seriesId
+    testSeries: rawTestSeries = EMPTY_ARRAY,
+    results: rawResults = EMPTY_ARRAY, // expected to include seriesId referencing test series
   } = student || {};
 
   const formatRelativeTime = (value) => {
@@ -258,11 +280,11 @@ const StudentDashboard = ({
     return initials || "FP";
   };
 
-  const tests = Array.isArray(rawTests) ? rawTests : [];
+  const tests = Array.isArray(rawTests) ? rawTests : EMPTY_ARRAY;
   const testSeriesEnrollments = Array.isArray(rawTestSeries)
     ? rawTestSeries
-    : [];
-  const apiResults = Array.isArray(rawResults) ? rawResults : [];
+    : EMPTY_ARRAY;
+  const apiResults = Array.isArray(rawResults) ? rawResults : EMPTY_ARRAY;
 
   const combinedResults = useMemo(() => {
     const merged = [...(localResults || []), ...(apiResults || [])];
@@ -277,8 +299,15 @@ const StudentDashboard = ({
     });
   }, [localResults, apiResults]);
 
+  const coursesKey = useMemo(() => JSON.stringify(courses), [courses]);
+  const testsKey = useMemo(() => JSON.stringify(tests), [tests]);
+  const resultsKey = useMemo(
+    () => JSON.stringify(combinedResults),
+    [combinedResults],
+  );
+
   const fetchNotifications = useCallback(
-    async ({ suppressUnread = false } = {}) => {
+    async () => {
       if (!studentId) return;
 
       setNotificationState((prev) => ({
@@ -317,7 +346,7 @@ const StudentDashboard = ({
   );
 
   const handleNotificationRefresh = () => {
-    fetchNotifications({ suppressUnread: isNotificationOpen });
+    fetchNotifications();
   };
 
   const handleNotificationToggle = () => {
@@ -348,7 +377,7 @@ const StudentDashboard = ({
 
         markNotificationAsRead(studentId, notificationId).catch((error) => {
           console.error("Failed to mark notification as read:", error);
-          fetchNotifications({ suppressUnread: true });
+          fetchNotifications();
         });
       }
 
@@ -371,7 +400,7 @@ const StudentDashboard = ({
 
   useEffect(() => {
     if (!isNotificationOpen || !studentId) return;
-    fetchNotifications({ suppressUnread: true });
+    fetchNotifications();
   }, [isNotificationOpen, studentId, fetchNotifications]);
 
   useEffect(() => {
@@ -490,6 +519,13 @@ const StudentDashboard = ({
         }
 
         const fetched = await getCoursesByIds(ids);
+        (Array.isArray(fetched) ? fetched : []).forEach((c) => {
+          if (c?._id)
+            queryClient.setQueryData(
+              queryKeys.courses.byId(String(c._id)),
+              c,
+            );
+        });
         if (!isCancelled) {
           const fetchedActive = (Array.isArray(fetched) ? fetched : [])
             .filter(Boolean)
@@ -519,7 +555,7 @@ const StudentDashboard = ({
     return () => {
       isCancelled = true;
     };
-  }, [JSON.stringify(courses)]);
+  }, [coursesKey]);
 
   // Helper: resolve a series object from map by id, gracefully handling absent IDs.
   const getSeries = (id) => {
@@ -632,7 +668,7 @@ const StudentDashboard = ({
     return () => {
       cancelled = true;
     };
-  }, [JSON.stringify(tests), JSON.stringify(combinedResults)]);
+  }, [testsKey, resultsKey]);
 
   // Resolve result details from already available combined results.
   useEffect(() => {
@@ -676,7 +712,7 @@ const StudentDashboard = ({
     return () => {
       cancelled = true;
     };
-  }, [JSON.stringify(combinedResults)]);
+  }, [resultsKey]);
 
   if (loading) {
     return <ProfileSkeleton />;
@@ -714,7 +750,6 @@ const StudentDashboard = ({
 
   // Calculate statistics
   const totalCourses = resolvedCourses.filter(isCourseActive).length;
-  const totalTests = tests.length;
   const totalResults = combinedResults.length;
 
   const tabs = [

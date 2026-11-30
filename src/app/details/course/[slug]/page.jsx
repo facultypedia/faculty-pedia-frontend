@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React from "react";
 import dynamic from "next/dynamic";
 import CourseLoader from "@/components/others/courseLoader";
 

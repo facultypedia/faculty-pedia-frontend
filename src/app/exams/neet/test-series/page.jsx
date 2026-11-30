@@ -2,6 +2,8 @@ import Banner from "@/components/Common/Banner";
 import AllTestSeries from "@/components/Exams/NEET/AllTestSeries";
 import React from "react";
 
+export const metadata = { title: "NEET Test Series" };
+
 const page = () => {
   return (
     <div>

@@ -95,41 +95,12 @@ const TestSeriesTab = ({ studentId }) => {
     };
   }, [studentId]);
 
-  const formatDate = (dateString) => {
-    try {
-      return new Date(dateString).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    } catch (e) {
-      return "Invalid Date";
-    }
-  };
-
-  const isSeriesActive = (startDate, endDate) => {
-    const now = new Date();
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    return now >= start && now <= end;
-  };
-
   const getTestsCount = (series) => {
     if (Array.isArray(series?.tests) && series.tests.length > 0) return series.tests.length;
     if (Array.isArray(series?.liveTests) && series.liveTests.length > 0) return series.liveTests.length;
     if (typeof series?.numberOfTests === "number") return series.numberOfTests;
     if (typeof series?.noOfTests === "number") return series.noOfTests;
     return 0;
-  };
-
-  const getSeriesStatus = (startDate, endDate) => {
-    const now = new Date();
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-
-    if (now < start) return { status: "upcoming", color: "blue" };
-    if (now > end) return { status: "completed", color: "gray" };
-    return { status: "active", color: "green" };
   };
 
   const handleStartTest = (series) => {
@@ -218,12 +189,6 @@ const TestSeriesTab = ({ studentId }) => {
     }
   };
 
-  const statusBadgeClass = (color) => {
-    if (color === "green") return "bg-green-100 text-green-800";
-    if (color === "blue") return "bg-blue-100 text-blue-800";
-    return "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200";
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -262,7 +227,6 @@ const TestSeriesTab = ({ studentId }) => {
     <div className="space-y-4">
       <div className="space-y-4">
         {testSeries.map((series) => {
-          const statusInfo = getSeriesStatus(series.startDate, series.endDate);
           const descriptionText =
             series.description?.short ||
             series.description?.long ||

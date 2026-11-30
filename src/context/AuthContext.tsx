@@ -6,6 +6,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   ReactNode,
 } from "react";
 
@@ -87,7 +88,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const refreshAuth = useCallback(() => {
-    setAuthState(readAuthState());
+    setAuthState((prev) => {
+      const next = readAuthState();
+      return prev.userRole === next.userRole &&
+        prev.isLoggedIn === next.isLoggedIn &&
+        JSON.stringify(prev.userData) === JSON.stringify(next.userData)
+        ? prev
+        : next;
+    });
   }, []);
 
   // Hydrate from localStorage on mount (avoids SSR mismatch)
@@ -142,10 +150,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ? (authState.userData?._id ?? authState.userData?.id ?? null)
       : null;
 
+  const value = useMemo(
+    () => ({ ...authState, studentId, logout, refreshAuth }),
+    [authState, studentId, logout, refreshAuth]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{ ...authState, studentId, logout, refreshAuth }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

@@ -24,12 +24,7 @@ import {
   Video,
   Calendar,
   Briefcase,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
-import CourseCard from "@/components/Courses/CourseCard";
-import UpcomingWebinarCard from "@/components/Webinars/UpcomingWebinarCard";
-import { TestSeriesCard } from "@/components/Exams/IIT-JEE/TestSeriesCarousel";
 import { IoLogoWhatsapp } from "react-icons/io";
 import Link from "next/link";
 import {
@@ -58,6 +53,9 @@ import { getUserData } from "@/utils/userData";
 import { toast } from "react-hot-toast";
 
 const EDUCATOR_FALLBACK_IMAGE = "/images/placeholders/educatorFallback.svg";
+
+// Stable empty default so query results keep the same identity while pending.
+const EMPTY_ARRAY = [];
 
 const extractVimeoId = (value) => {
   if (!value) return null;
@@ -127,25 +125,8 @@ const setStoredEducatorRating = (educatorId, studentId, rating) => {
   }
 };
 
-const ViewProfile = ({ educatorData, showContentSections = true }) => {
+const ViewProfileContent = ({ educatorData }) => {
   const router = useRouter();
-  // Add safety check at the top
-  if (!educatorData) {
-    console.error("ViewProfile: educatorData is null or undefined");
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-800 p-6">
-        <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-8 text-center max-w-md">
-          <p className="text-lg font-semibold text-gray-800 dark:text-gray-200">
-            No educator data available
-          </p>
-        </div>
-      </div>
-    );
-  }
-  // State for managing visible items
-  const [visibleCourses, setVisibleCourses] = useState(6);
-  const [visibleWebinars, setVisibleWebinars] = useState(6);
-  const [visibleTestSeries, setVisibleTestSeries] = useState(6);
 
   const resolveAvatar = () => {
     // Handle image as object with url property
@@ -254,7 +235,7 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
     [educatorData?.webinars]
   );
 
-  const { data: webinarDetails = [], isLoading: loadingWebinars } = useQuery({
+  const { data: webinarDetails = EMPTY_ARRAY } = useQuery({
     queryKey: queryKeys.webinars.byEducator(educatorData?._id ?? ""),
     queryFn: async () => {
       const responses = await Promise.all(
@@ -275,7 +256,7 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
     [educatorData?.courses]
   );
 
-  const { data: courseDetails = [], isLoading: loadingCourses } = useQuery({
+  const { data: courseDetails = EMPTY_ARRAY } = useQuery({
     queryKey: queryKeys.courses.byEducator(educatorData?._id ?? ""),
     queryFn: async () => {
       const results = await Promise.all(
@@ -294,7 +275,7 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
     [educatorData?.testSeries]
   );
 
-  const { data: testSeriesDetails = [], isLoading: loadingTestSeries } = useQuery({
+  const { data: testSeriesDetails = EMPTY_ARRAY } = useQuery({
     queryKey: queryKeys.testSeries.byEducator(educatorData?._id ?? ""),
     queryFn: async () => {
       const results = await Promise.all(
@@ -348,6 +329,14 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
   const [isLoadingFollow, setIsLoadingFollow] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => getUserData());
   const educatorId = educatorData?._id;
+  const summaryPlaceholder = useMemo(
+    () => ({
+      courses: courseDetails.length,
+      webinars: webinarDetails.length,
+      testSeries: testSeriesDetails.length,
+    }),
+    [courseDetails, webinarDetails, testSeriesDetails]
+  );
   const { data: summaryCounts = { courses: 0, webinars: 0, testSeries: 0 }, isLoading: isLoadingSummary } = useQuery({
     queryKey: ["educators", educatorId ?? "", "summary"],
     queryFn: async () => {
@@ -378,11 +367,7 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
       };
     },
     enabled: !!educatorId,
-    placeholderData: {
-      courses: courseDetails.length,
-      webinars: webinarDetails.length,
-      testSeries: testSeriesDetails.length,
-    },
+    placeholderData: summaryPlaceholder,
   });
   const postCount = safeNumber(
     educatorData?.posts?.length ?? educatorData?.postCount,
@@ -501,19 +486,6 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
       cancelled = true;
     };
   }, [educatorId]);
-
-  if (!educatorData) return null; // Functions to load more items
-  const loadMoreCourses = () => {
-    setVisibleCourses((prev) => prev + 3);
-  };
-
-  const loadMoreWebinars = () => {
-    setVisibleWebinars((prev) => prev + 3);
-  };
-
-  const loadMoreTestSeries = () => {
-    setVisibleTestSeries((prev) => prev + 3);
-  };
 
   // Follow functionality
   const handleFollowToggle = async () => {
@@ -1315,199 +1287,6 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
           </div>
         </div>
 
-        {showContentSections && (
-          <>
-            {/* Courses Section */}
-            {courseDetails && courseDetails.length > 0 && (
-              <div className="mt-8 bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 mb-6">
-                <h2 className="text-2xl font-bold text-[#111118] dark:text-gray-100 mb-6">
-                  Available Courses
-                </h2>
-                {loadingCourses ? (
-                  <div className="flex justify-center items-center py-8">
-                    <div className="text-gray-500 dark:text-gray-400">Loading courses...</div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {courseDetails.slice(0, visibleCourses).map((course, index) => (
-                      <CourseCard
-                        key={course._id || index}
-                        course={{
-                          ...course,
-                          educator: {
-                            _id: educatorData._id,
-                            firstName: educatorData.firstName,
-                            lastName: educatorData.lastName,
-                            fullName: educatorDisplayName,
-                            image: educatorData.image,
-                            specialization: educatorData.specialization,
-                            qualification: educatorData.qualification,
-                            rating: ratingAverage,
-                            yearsExperience: safeNumber(
-                              educatorData.yoe,
-                              0,
-                            ),
-                          },
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
-                {visibleCourses < courseDetails.length && (
-                  <div className="flex justify-center mt-6">
-                    <button
-                      onClick={loadMoreCourses}
-                      className="px-6 py-3 bg-[#231fe5] dark:bg-indigo-500 text-white rounded-lg font-medium hover:bg-[#1a17b8] dark:hover:bg-indigo-600 transition-all duration-200 flex items-center gap-2"
-                    >
-                      View More Courses
-                      <span className="text-sm opacity-90">
-                        ({Math.min(3, courseDetails.length - visibleCourses)} more)
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Webinars Section */}
-            {webinarDetails && webinarDetails.length > 0 && (
-              <div className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 mb-6">
-                <h2 className="text-2xl font-bold text-[#111118] dark:text-gray-100 mb-6">
-                  Available Webinars
-                </h2>
-                {loadingWebinars ? (
-                  <div className="flex justify-center items-center py-8">
-                    <div className="text-gray-500 dark:text-gray-400">Loading webinars...</div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {webinarDetails
-                      .slice(0, visibleWebinars)
-                      .map((webinar, index) => (
-                        <UpcomingWebinarCard
-                          key={webinar._id || index}
-                          item={{
-                            _id: webinar._id || webinar.id,
-                            id: webinar._id || webinar.id,
-                            title:
-                              webinar.title ||
-                              webinar.webinarTitle ||
-                              webinar.name ||
-                              "",
-                            description:
-                              typeof webinar.description === "string"
-                                ? webinar.description
-                                : webinar.description?.short ||
-                                  webinar.description?.long ||
-                                  webinar.description?.full ||
-                                  "",
-                            educatorName: educatorDisplayName,
-                            educatorPhoto:
-                              educatorData.image?.url ||
-                              educatorData.image ||
-                              EDUCATOR_FALLBACK_IMAGE,
-                            qualification:
-                              educatorData.qualification?.[0]?.title || "N/A",
-                            specialization:
-                              webinar.specialization || educatorData.specialization,
-                            subject: webinar.subject,
-                            timing:
-                              webinar.timing || webinar.date || webinar.startDate || null,
-                            duration: webinar.duration,
-                            fees: safeNumber(webinar.fees ?? webinar.fee, 0),
-                            detailsLink: `/webinars/${webinar.slug || webinar._id}`,
-                            image:
-                              webinar.image?.url ||
-                              webinar.image ||
-                              webinar.banner?.url ||
-                              webinar.banner ||
-                              "/images/placeholders/card-16x9.svg",
-                            seatLimit: webinar.seatLimit,
-                            enrolledCount: webinar.enrolledStudents?.length || 0,
-                            webinarType: webinar.webinarType,
-                            webinarLink: webinar.webinarLink,
-                          }}
-                        />
-                      ))}
-                  </div>
-                )}
-                {visibleWebinars < webinarDetails.length && (
-                  <div className="flex justify-center mt-6">
-                    <button
-                      onClick={loadMoreWebinars}
-                      className="px-6 py-3 bg-[#231fe5] dark:bg-indigo-500 text-white rounded-lg font-medium hover:bg-[#1a17b8] dark:hover:bg-indigo-600 transition-all duration-200 flex items-center gap-2"
-                    >
-                      View More Webinars
-                      <span className="text-sm opacity-90">
-                        ({Math.min(3, webinarDetails.length - visibleWebinars)}{" "}
-                        more)
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Test Series Section */}
-            {testSeriesDetails && testSeriesDetails.length > 0 && (
-              <div className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 mb-6">
-                <h2 className="text-2xl font-bold text-[#111118] dark:text-gray-100 mb-6">
-                  Available Test Series
-                </h2>
-                {loadingTestSeries ? (
-                  <div className="flex justify-center items-center py-8">
-                    <div className="text-gray-500 dark:text-gray-400">Loading test series...</div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {testSeriesDetails
-                      .slice(0, visibleTestSeries)
-                      .map((testSeries, index) => (
-                        <TestSeriesCard
-                          key={testSeries._id || index}
-                          testSeries={{
-                            id: testSeries._id,
-                            title: testSeries.title,
-                            educatorName: educatorDisplayName,
-                            educatorPhoto:
-                              educatorData.image?.url ||
-                              educatorData.image ||
-                              EDUCATOR_FALLBACK_IMAGE,
-                            qualification:
-                              educatorData.qualification?.[0]?.title || "N/A",
-                            subject: testSeries.subject,
-                            specialization: testSeries.specialization,
-                            noOfTests: testSeries.noOfTests,
-                            fee: testSeries.price,
-                            slug: testSeries._id || `test-series-${index}`,
-                            description: testSeries.description,
-                            validity: testSeries.validity,
-                            startDate: testSeries.startDate,
-                            endDate: testSeries.endDate,
-                          }}
-                        />
-                      ))}
-                  </div>
-                )}
-                {visibleTestSeries < testSeriesDetails.length && (
-                  <div className="flex justify-center mt-6">
-                    <button
-                      onClick={loadMoreTestSeries}
-                      className="px-6 py-3 bg-[#231fe5] dark:bg-indigo-500 text-white rounded-lg font-medium hover:bg-[#1a17b8] dark:hover:bg-indigo-600 transition-all duration-200 flex items-center gap-2"
-                    >
-                      View More Test Series
-                      <span className="text-sm opacity-90">
-                        ({Math.min(3, testSeriesDetails.length - visibleTestSeries)}{" "}
-                        more)
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
         {/* Item Review Modal */}
         {isReviewModalOpen && (
           <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4">
@@ -1781,6 +1560,23 @@ const ViewProfile = ({ educatorData, showContentSections = true }) => {
       </div>
     </div>
   );
+};
+
+// Hooks live in ViewProfileContent so they never run after an early return.
+const ViewProfile = (props) => {
+  if (!props.educatorData) {
+    console.error("ViewProfile: educatorData is null or undefined");
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-800 p-6">
+        <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-8 text-center max-w-md">
+          <p className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+            No educator data available
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return <ViewProfileContent educatorData={props.educatorData} />;
 };
 
 export default ViewProfile;

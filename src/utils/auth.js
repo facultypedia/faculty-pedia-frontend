@@ -76,26 +76,18 @@ export const logout = (redirectTo = "/login") => {
  * Plant the httpOnly fp_session cookie via the Next.js API route.
  * Must be called after a successful login while in the browser.
  * @param {'student'|'educator'} userType
+ * @returns {Promise<boolean>} true when the cookie was set
  */
 export const setSession = async (userType) => {
   try {
-    await fetch("/api/auth/session", {
+    const response = await fetch("/api/auth/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userType }),
     });
+    return response.ok;
   } catch (err) {
     console.warn("Could not set session cookie:", err);
-  }
-};
-
-/**
- * Clear the httpOnly fp_session cookie via the Next.js API route.
- */
-export const clearSession = async () => {
-  try {
-    await fetch("/api/auth/session", { method: "DELETE" });
-  } catch (err) {
-    console.warn("Could not clear session cookie:", err);
+    return false;
   }
 };

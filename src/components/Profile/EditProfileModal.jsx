@@ -275,6 +275,7 @@ const EditProfileModal = ({ isOpen, onClose, studentData, onSave }) => {
                       src={imagePreview}
                       alt="Profile preview"
                       fill
+                      sizes="96px"
                       className="object-cover"
                     />
                   ) : (

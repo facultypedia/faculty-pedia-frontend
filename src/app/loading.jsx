@@ -1,131 +1,19 @@
-"use client";
-import React from "react";
-import styled from "styled-components";
-
-const Loader = () => {
-  return (
-    <StyledWrapper role="status" aria-live="polite" aria-label="Loading">
-      <div className="wrapper">
-        <div className="circle" />
-        <div className="circle" />
-        <div className="circle" />
-        <div className="shadow" />
-        <div className="shadow" />
-        <div className="shadow" />
-      </div>
-    </StyledWrapper>
-  );
-};
-
-const StyledWrapper = styled.div`
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #f6f6f8 0%, #FAFAFA 100%);
-
-  @media (prefers-color-scheme: dark) {
-    background: linear-gradient(135deg, #030712 0%, #111827 100%);
-  }
-
-  .wrapper {
-    width: 200px;
-    height: 60px;
-    position: relative;
-    z-index: 1;
-  }
-
-  .circle {
-    width: 20px;
-    height: 20px;
-    position: absolute;
-    border-radius: 50%;
-    background-color: #231fe5;
-    left: 15%;
-    transform-origin: 50%;
-    animation: circle7124 0.5s alternate infinite ease;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .circle {
-      background-color: #818cf8;
-    }
-
-    .shadow {
-      background-color: rgba(129, 140, 248, 0.2);
-    }
-  }
-
-  @keyframes circle7124 {
-    0% {
-      top: 60px;
-      height: 5px;
-      border-radius: 50px 50px 25px 25px;
-      transform: scaleX(1.7);
-    }
-
-    40% {
-      height: 20px;
-      border-radius: 50%;
-      transform: scaleX(1);
-    }
-
-    100% {
-      top: 0%;
-    }
-  }
-
-  .circle:nth-child(2) {
-    left: 45%;
-    animation-delay: 0.2s;
-  }
-
-  .circle:nth-child(3) {
-    left: auto;
-    right: 15%;
-    animation-delay: 0.3s;
-  }
-
-  .shadow {
-    width: 20px;
-    height: 4px;
-    border-radius: 50%;
-    background-color: rgba(35, 31, 229, 0.2);
-    position: absolute;
-    top: 62px;
-    transform-origin: 50%;
-    z-index: -1;
-    left: 15%;
-    filter: blur(1px);
-    animation: shadow046 0.5s alternate infinite ease;
-  }
-
-  @keyframes shadow046 {
-    0% {
-      transform: scaleX(1.5);
-    }
-
-    40% {
-      transform: scaleX(1);
-      opacity: 0.7;
-    }
-
-    100% {
-      transform: scaleX(0.2);
-      opacity: 0.4;
-    }
-  }
-
-  .shadow:nth-child(4) {
-    left: 45%;
-    animation-delay: 0.2s;
-  }
-
-  .shadow:nth-child(5) {
-    left: auto;
-    right: 15%;
-    animation-delay: 0.3s;
-  }
-`;
+const Loader = () => (
+  <div
+    className="fp-route-loader"
+    role="status"
+    aria-live="polite"
+    aria-label="Loading"
+  >
+    <div className="wrapper">
+      <div className="circle" />
+      <div className="circle" />
+      <div className="circle" />
+      <div className="shadow" />
+      <div className="shadow" />
+      <div className="shadow" />
+    </div>
+  </div>
+);
 
 export default Loader;

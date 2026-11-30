@@ -8,24 +8,39 @@ import Image from "next/image";
 import {
   FaCalendarAlt,
   FaUser,
-  FaTag,
   FaBook,
   FaArrowLeft,
 } from "react-icons/fa";
 
+const formatDate = (dateString) => {
+  if (!dateString) return "Unknown date";
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
+const getCategoryColor = (category) => {
+  switch (category) {
+    case "NEET":
+      return "bg-green-100 text-green-800 border-green-300";
+    case "IIT-JEE":
+      return "bg-blue-100 text-blue-800 border-blue-300";
+    case "CBSE":
+      return "bg-purple-100 text-purple-800 border-purple-300";
+    default:
+      return "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border-gray-300 dark:border-gray-600";
+  }
+};
+
 const PostDetailsPage = ({ params }) => {
+  const { id } = React.use(params);
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [id, setId] = useState(null);
-
-  useEffect(() => {
-    const resolveParams = async () => {
-      const resolvedParams = await params;
-      setId(resolvedParams.id);
-    };
-    resolveParams();
-  }, [params]);
 
   useEffect(() => {
     const fetchPostDetails = async () => {
@@ -59,30 +74,6 @@ const PostDetailsPage = ({ params }) => {
 
     fetchPostDetails();
   }, [id]);
-
-  const formatDate = (dateString) => {
-    if (!dateString) return "Unknown date";
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
-
-  const getCategoryColor = (category) => {
-    switch (category) {
-      case "NEET":
-        return "bg-green-100 text-green-800 border-green-300";
-      case "IIT-JEE":
-        return "bg-blue-100 text-blue-800 border-blue-300";
-      case "CBSE":
-        return "bg-purple-100 text-purple-800 border-purple-300";
-      default:
-        return "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border-gray-300 dark:border-gray-600";
-    }
-  };
 
   if (loading) {
     return (
@@ -126,7 +117,6 @@ const PostDetailsPage = ({ params }) => {
   } = post;
 
   const educator = educatorId || {};
-  const category = specializations?.[0] || "General";
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
@@ -182,6 +172,7 @@ const PostDetailsPage = ({ params }) => {
                     }
                     alt={educator?.fullName || "Educator"}
                     fill
+                    sizes="48px"
                     className="object-cover"
                   />
                 </div>

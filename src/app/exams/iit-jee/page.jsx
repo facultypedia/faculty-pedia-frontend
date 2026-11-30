@@ -2,14 +2,12 @@ import Banner from "@/components/Common/Banner";
 import CourseCarousel from "@/components/Courses/CourseCarousal";
 import EducatorsCarousel from "@/components/Educator/EducatorsCarousel";
 import PostCarousel from "@/components/Posts/PostsCarousal";
-import React from "react";
-import OneToOneLiveClassesCarousel from "@/components/OneToOne/OneToOneLiveClassesCarousel";
-import OneToOnePPHCarousel from "@/components/OneToOne/OneToOnePPHCarousel";
 import UpcomingWebinarCarousel from "@/components/Webinars/UpcomingWebinarCarousel";
 import TestSeriesCarousel from "@/components/Exams/IIT-JEE/TestSeriesCarousel";
-// import { fetchIITJEEEducators } from "@/components/server/exams/iit-jee/routes";
 
-const page = async () => {
+export const metadata = { title: "IIT JEE" };
+
+const page = () => {
   return (
     <>
       <Banner

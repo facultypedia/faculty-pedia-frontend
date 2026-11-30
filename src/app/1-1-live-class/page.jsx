@@ -1,10 +1,34 @@
 ﻿"use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Search, ChevronDown, X } from "lucide-react";
 import Loading from "@/components/Common/Loading";
 import { getAllCourses } from "@/components/server/course.routes";
 import CourseCard from "@/components/Courses/CourseCard";
+import { queryKeys } from "@/lib/query-keys";
+
+const ALL_COURSES_PARAMS = { includePast: true, limit: 200 };
+const EMPTY_COURSES = [];
+
+const unwrapCourses = (response) =>
+  Array.isArray(response?.courses)
+    ? response.courses
+    : Array.isArray(response?.data?.courses)
+    ? response.data.courses
+    : Array.isArray(response?.data)
+    ? response.data
+    : Array.isArray(response)
+    ? response
+    : [];
+
+const ONE_TO_ONE_TYPES = new Set([
+  "one to one",
+  "one-to-one",
+  "oto",
+  "1-1",
+  "one2one",
+]);
 
 const normalizeText = (value) =>
   (value ?? "")
@@ -27,9 +51,7 @@ const isOneToOneCourse = (item) => {
     .map(normalizeText);
 
   const hasOneToOneType = typeCandidates.some((value) =>
-    ["one to one", "one-to-one", "oto", "1-1", "one2one"].includes(
-      value
-    )
+    ONE_TO_ONE_TYPES.has(value)
   );
 
   const maxStudentsRaw = item?.maxStudents;
@@ -44,9 +66,6 @@ const isOneToOneCourse = (item) => {
 };
 
 const OneToOneLiveCoursesPage = () => {
-  const [liveClasses, setLiveClasses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedSubjects, setSelectedSubjects] = useState([]);
   const [sortBy, setSortBy] = useState("default");
@@ -54,33 +73,30 @@ const OneToOneLiveCoursesPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const filterRef = useRef(null);
 
-  useEffect(() => {
-    const fetchClasses = async () => {
-      setLoading(true);
-      setError(null);
+  const {
+    data: allCourses = EMPTY_COURSES,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: queryKeys.courses.list(ALL_COURSES_PARAMS),
+    queryFn: async () => {
       try {
-        const response = await getAllCourses({ includePast: true, limit: 200 });
-        let courses = [];
-        if (Array.isArray(response?.courses)) {
-          courses = response.courses;
-        } else if (Array.isArray(response?.data?.courses)) {
-          courses = response.data.courses;
-        } else if (Array.isArray(response?.data)) {
-          courses = response.data;
-        } else if (Array.isArray(response)) {
-          courses = response;
-        }
-
-        setLiveClasses(courses.filter(isOneToOneCourse));
+        return unwrapCourses(await getAllCourses(ALL_COURSES_PARAMS));
       } catch (err) {
         console.error("Failed to fetch one-to-one courses:", err);
-        setError(err.message || "Failed to load one-to-one courses");
-      } finally {
-        setLoading(false);
+        throw err;
       }
-    };
-    fetchClasses();
-  }, []);
+    },
+  });
+
+  const liveClasses = useMemo(
+    () => allCourses.filter(isOneToOneCourse),
+    [allCourses]
+  );
+
+  const error = queryError
+    ? queryError.message || "Failed to load one-to-one courses"
+    : null;
 
   // Close filter dropdown when clicking outside
   useEffect(() => {
@@ -122,7 +138,7 @@ const OneToOneLiveCoursesPage = () => {
 
   const activeFilterCount = selectedSubjects.length + (sortBy !== "default" ? 1 : 0);
 
-  const getFilteredClasses = () => {
+  const filteredClasses = useMemo(() => {
     let filtered = [...liveClasses];
 
     // Search
@@ -149,64 +165,76 @@ const OneToOneLiveCoursesPage = () => {
     // Sort
     if (sortBy === "price-asc") filtered.sort((a, b) => (a.fees || 0) - (b.fees || 0));
     else if (sortBy === "price-desc") filtered.sort((a, b) => (b.fees || 0) - (a.fees || 0));
-    else if (sortBy === "date-asc") filtered.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
-    else if (sortBy === "date-desc") filtered.sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
     else if (sortBy === "duration-asc") filtered.sort((a, b) => (a.classDuration || 0) - (b.classDuration || 0));
 
     return filtered;
-  };
+  }, [liveClasses, searchQuery, selectedSubjects, sortBy]);
 
-  const filteredClasses = getFilteredClasses();
+  const heroSection = (
+    <div className="relative w-full bg-white dark:bg-gray-900">
+      <div
+        className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)), url("/images/Banner/1.png")',
+        }}
+      >
+        <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
+          <span className="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-400/30 text-blue-200 text-xs font-semibold px-4 py-1.5 rounded-full backdrop-blur-sm">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+            Personalised · One to One
+          </span>
+          <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
+            One-to-One Live Courses
+          </h1>
+          <p className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
+            Get undivided attention from expert educators. Book a private live
+            session tailored entirely to your learning pace and goals.
+          </p>
 
-  if (loading) return <Loading />;
+          {/* Search Bar */}
+          <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
+            <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
+              <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
+                <Search className="h-5 w-5" />
+              </div>
+              <input
+                className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
+                placeholder="Search by title, subject, or educator..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+              <button
+                onClick={() => setSearchQuery(searchInput.trim())}
+                className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
+              >
+                Search
+              </button>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
+        {heroSection}
+        <Loading
+          variant="card-grid"
+          count={6}
+          message="Loading One-to-One Courses"
+          className="min-h-100"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-800">
       {/* Hero Banner */}
-      <div className="relative w-full bg-white dark:bg-gray-900">
-        <div
-          className="flex flex-col gap-6 bg-cover bg-center bg-no-repeat py-16 px-4 md:py-24"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)), url("/images/Banner/1.png")',
-          }}
-        >
-          <div className="flex flex-col gap-4 text-center items-center max-w-4xl mx-auto">
-            <span className="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-400/30 text-blue-200 text-xs font-semibold px-4 py-1.5 rounded-full backdrop-blur-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-              Personalised · One to One
-            </span>
-            <h1 className="text-white text-4xl font-black leading-tight tracking-tight md:text-6xl drop-shadow-sm">
-              One-to-One Live Courses
-            </h1>
-            <p className="text-gray-200 text-base font-normal leading-normal md:text-lg max-w-2xl">
-              Get undivided attention from expert educators. Book a private live
-              session tailored entirely to your learning pace and goals.
-            </p>
-
-            {/* Search Bar */}
-            <div className="mt-6 flex w-full max-w-150 flex-col gap-2 md:flex-row">
-              <label className="flex w-full items-center rounded-full bg-white dark:bg-gray-900 p-2 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all">
-                <div className="flex items-center justify-center pl-4 text-gray-500 dark:text-gray-400">
-                  <Search className="h-5 w-5" />
-                </div>
-                <input
-                  className="h-12 w-full min-w-0 flex-1 border-none bg-transparent px-4 text-base font-normal text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-0"
-                  placeholder="Search by title, subject, or educator..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                />
-                <button
-                  onClick={() => setSearchQuery(searchInput.trim())}
-                  className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
-                >
-                  Search
-                </button>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
+      {heroSection}
 
       <main className="max-w-360 mx-auto px-4 md:px-10 lg:px-20 py-8">
         {/* Page Header + Filter */}
@@ -268,8 +296,6 @@ const OneToOneLiveCoursesPage = () => {
                     <option value="default">Default</option>
                     <option value="price-asc">Price: Low to High</option>
                     <option value="price-desc">Price: High to Low</option>
-                    <option value="date-asc">Date: Earliest First</option>
-                    <option value="date-desc">Date: Latest First</option>
                     <option value="duration-asc">Duration: Shortest First</option>
                   </select>
                 </div>

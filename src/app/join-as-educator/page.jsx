@@ -1,5 +1,3 @@
-"use client";
-
 import EducatorSignup from '@/components/Login-Signup/EducatorSignup'
 
 const Page = () => {

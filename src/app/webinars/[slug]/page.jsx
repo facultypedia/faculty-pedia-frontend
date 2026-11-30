@@ -3,8 +3,7 @@ import React, { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import WebinarDetails from "@/components/Details/WebinarDetails";
 import WebinarLoader from "@/components/others/webinarLoader";
-import AOS from "aos";
-import "aos/dist/aos.css";
+import { initAOS } from "@/lib/aos";
 import { getWebinarById } from "@/components/server/webinars.routes";
 import { queryKeys } from "@/lib/query-keys";
 import Banner from "@/components/Common/Banner";
@@ -14,7 +13,7 @@ export default function WebinarDetailsPage({ params }) {
   const id = React.use(params).slug;
 
   useEffect(() => {
-    AOS.init({ duration: 1000, once: true });
+    initAOS();
   }, []);
 
   const {

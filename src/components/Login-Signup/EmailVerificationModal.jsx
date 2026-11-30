@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
-import { LuX, LuCheck, LuLoaderCircle, LuRefreshCw } from "react-icons/lu";
+import { LuCheck, LuLoaderCircle, LuRefreshCw } from "react-icons/lu";
 import toast from "react-hot-toast";
 import {
   requestEmailVerification,
@@ -205,14 +205,6 @@ const EmailVerificationModal = ({
               Code sent to {email}
             </p>
           </div>
-          {/* <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 transition-colors"
-            aria-label="Close"
-          >
-            <LuX className="h-5 w-5" />
-          </button> */}
         </div>
 
         <div className="px-5 py-4 space-y-4">
@@ -264,13 +256,6 @@ const EmailVerificationModal = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t px-5 py-3 bg-slate-50">
-          {/* <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-white dark:hover:bg-gray-800"
-          >
-            Cancel
-          </button> */}
           <button
             type="button"
             disabled={isSubmitting}

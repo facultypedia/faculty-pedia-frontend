@@ -12,11 +12,6 @@ const AllPostsSection = ({ educatorId, educatorName: propEducatorName }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [educatorName, setEducatorName] = useState(propEducatorName || "");
-  const [pagination, setPagination] = useState({
-    currentPage: 1,
-    totalPages: 1,
-    totalPosts: 0,
-  });
 
   const categories = ["All Posts", "CBSE", "NEET", "IIT-JEE"];
 
@@ -26,13 +21,11 @@ const AllPostsSection = ({ educatorId, educatorName: propEducatorName }) => {
       setError("");
       try {
         let posts = [];
-        let paginationData = { currentPage: 1, totalPages: 1, totalPosts: 0 };
 
         if (educatorId) {
           // Fetch posts by specific educator
           const result = await getPostsByEducator(educatorId, { limit: 100 });
           posts = result.posts || [];
-          paginationData = result.pagination || paginationData;
           // Try to extract educator name from first post
           const firstPost = posts[0];
           if (firstPost?.educatorName || firstPost?.educator?.name) {
@@ -50,7 +43,6 @@ const AllPostsSection = ({ educatorId, educatorName: propEducatorName }) => {
             sortOrder: "desc",
           });
           posts = result.posts || [];
-          paginationData = result.pagination || paginationData;
         }
 
         setAllPosts(
@@ -62,7 +54,6 @@ const AllPostsSection = ({ educatorId, educatorName: propEducatorName }) => {
             return !!(edu.fullName || edu.name || edu.firstName);
           })
         );
-        setPagination(paginationData);
       } catch (err) {
         console.error("Error loading posts:", err);
         setError("Failed to load posts. Please try again.");

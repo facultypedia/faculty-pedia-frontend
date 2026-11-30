@@ -39,12 +39,3 @@ export const getWebinarsByEducator = async (educatorId, params = {}) => {
     throw error;
   }
 };
-export const getWebinarBySubject = async (subject) => {
-  try {
-    const response = await API_CLIENT.post(`/api/webinars/by-subject`, subject);
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching webinar by ID:", error);
-    throw error;
-  }
-};

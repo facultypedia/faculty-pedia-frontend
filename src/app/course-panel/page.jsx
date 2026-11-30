@@ -1,5 +1,5 @@
 ﻿"use client";
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/context/AuthContext";
@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FiChevronDown, FiFileText, FiCheck } from "react-icons/fi";
 import { getCourseById } from "@/components/server/course.routes";
+import { isOneToOneCourse } from "@/lib/course-type";
 import {
   getTestSeriesByCourse,
   getTestSeriesById,
@@ -21,6 +22,7 @@ import {
   toggleVideoComplete,
 } from "@/components/server/progress.routes";
 
+const EMPTY_ARRAY = [];
 
 const CoursePanelPage = () => {
   const searchParams = useSearchParams();
@@ -31,12 +33,12 @@ const CoursePanelPage = () => {
   // ─── UI state ──────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState("videos");
   const [selectedVideoId, setSelectedVideoId] = useState(null);
-  const [showVideoDropdown, setShowVideoDropdown] = useState(false);
   const [expandedSeriesId, setExpandedSeriesId] = useState(null);
   const [testsBySeries, setTestsBySeries] = useState({});
   const [seriesTestsLoading, setSeriesTestsLoading] = useState({});
   const [completedVideos, setCompletedVideos] = useState({});
   const [togglingVideoId, setTogglingVideoId] = useState(null);
+  const requestedSeriesRef = useRef(new Set());
 
   // ─── Course query ───────────────────────────────────────────────────────────
   const {
@@ -45,16 +47,7 @@ const CoursePanelPage = () => {
     error: courseQueryError,
   } = useQuery({
     queryKey: queryKeys.courses.byId(courseId ?? ""),
-    queryFn: async () => {
-      try {
-        return await getCourseById(courseId);
-      } catch (err) {
-        if (err?.response?.status === 404) {
-          return await getCourseById(courseId, true); // slug fallback
-        }
-        throw err;
-      }
-    },
+    queryFn: () => getCourseById(courseId),
     enabled: !!courseId,
   });
   const error = courseQueryError
@@ -75,7 +68,7 @@ const CoursePanelPage = () => {
     ? courseData.testSeries
     : [];
 
-  const { data: courseTests = [], isLoading: testsLoading } = useQuery({
+  const { data: courseTests = EMPTY_ARRAY, isLoading: testsLoading } = useQuery({
     queryKey: queryKeys.testSeries.byCourse(resolvedCourseId ?? ""),
     queryFn: async () => {
       const res = await getTestSeriesByCourse(resolvedCourseId);
@@ -88,12 +81,12 @@ const CoursePanelPage = () => {
       ];
       return candidates.find(Array.isArray) ?? [];
     },
-    enabled: !!resolvedCourseId && initialTestSeries.length === 0,
+    enabled: !!resolvedCourseId && (!!courseData || /^[0-9a-fA-F]{24}$/.test(String(resolvedCourseId))) && initialTestSeries.length === 0,
     initialData: initialTestSeries.length > 0 ? initialTestSeries : undefined,
   });
 
   // ─── Videos query ───────────────────────────────────────────────────────────
-  const { data: courseVideos = [], isLoading: courseVideosLoading } = useQuery({
+  const { data: courseVideos = EMPTY_ARRAY, isLoading: courseVideosLoading } = useQuery({
     queryKey: ["courseVideos", resolvedCourseId],
     queryFn: async () => {
       const videos = await getCourseVideosPublic(resolvedCourseId, { limit: 200 });
@@ -103,7 +96,7 @@ const CoursePanelPage = () => {
   });
 
   // ─── Study materials query ──────────────────────────────────────────────────
-  const { data: courseMaterials = [], isLoading: courseMaterialsLoading } = useQuery({
+  const { data: courseMaterials = EMPTY_ARRAY, isLoading: courseMaterialsLoading } = useQuery({
     queryKey: ["courseMaterials", resolvedCourseId],
     queryFn: async () => {
       const materials = await getStudyMaterialsByCourse(resolvedCourseId, { limit: 200 });
@@ -266,10 +259,6 @@ const CoursePanelPage = () => {
     }
   }, [allVideos, selectedVideoId]);
 
-  useEffect(() => {
-    setShowVideoDropdown(false);
-  }, [activeTab]);
-
   const currentVideo = useMemo(() => {
     if (!allVideos || allVideos.length === 0) return null;
     const found = allVideos.find((v) => v.id === selectedVideoId);
@@ -389,7 +378,8 @@ const CoursePanelPage = () => {
   const fetchSeriesTests = async (series) => {
     const seriesId = series?._id || series?.id || null;
     const stateKey = seriesId || series?.slug;
-    if (!stateKey || testsBySeries[stateKey]) return;
+    if (!stateKey || testsBySeries[stateKey] || requestedSeriesRef.current.has(stateKey)) return;
+    requestedSeriesRef.current.add(stateKey);
 
     const embedded = Array.isArray(series?.tests)
       ? series.tests
@@ -466,7 +456,7 @@ const CoursePanelPage = () => {
       if (!key || testsBySeries[key]) return;
       fetchSeriesTests(series);
     });
-  }, [courseTests, testsBySeries]);
+  }, [courseTests]);
 
   const renderTests = () => {
     if (testsLoading && courseTests.length === 0) {
@@ -608,8 +598,8 @@ const CoursePanelPage = () => {
         {/* Breadcrumbs and Header */}
         <header className="flex flex-col gap-6">
           <div className="flex items-center gap-2 text-sm text-gray-400">
-            <Link 
-              href="/profile/student"
+            <Link
+              href="/"
               className="hover:text-blue-400 transition-colors cursor-pointer"
             >
               Home
@@ -617,15 +607,19 @@ const CoursePanelPage = () => {
             <span className="material-symbols-outlined text-[16px]">
               chevron_right
             </span>
-            <Link 
-              href={studentId ? `/profile/student/${studentId}?tab=my-courses` : "/profile/student"}
-              className="hover:text-blue-400 transition-colors cursor-pointer"
-            >
-              My Courses
-            </Link>
-            <span className="material-symbols-outlined text-[16px]">
-              chevron_right
-            </span>
+            {studentId && (
+              <>
+                <Link
+                  href={`/profile/student/${studentId}?tab=courses`}
+                  className="hover:text-blue-400 transition-colors cursor-pointer"
+                >
+                  My Courses
+                </Link>
+                <span className="material-symbols-outlined text-[16px]">
+                  chevron_right
+                </span>
+              </>
+            )}
             <span className="text-blue-400 font-medium line-clamp-1">
               {courseData?.title || "Course"}
             </span>
@@ -668,24 +662,29 @@ const CoursePanelPage = () => {
                     <span>{courseData.language}</span>
                   </div>
                 )}
-                <div className="w-1 h-1 bg-gray-700 rounded-full" />
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px]">
-                    calendar_today
-                  </span>
-                  <span>
-                    {courseData?.startDate
-                      ? new Date(courseData.startDate).toLocaleDateString(
-                          "en-US",
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          }
-                        )
-                      : "Start date TBD"}
-                  </span>
-                </div>
+                {/* 1-1 courses are scheduled individually — no fixed start date */}
+                {!isOneToOneCourse(courseData) && (
+                  <>
+                    <div className="w-1 h-1 bg-gray-700 rounded-full" />
+                    <div className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[20px]">
+                        calendar_today
+                      </span>
+                      <span>
+                        {courseData?.startDate
+                          ? new Date(courseData.startDate).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              }
+                            )
+                          : "Start date TBD"}
+                      </span>
+                    </div>
+                  </>
+                )}
                 <div className="w-1 h-1 bg-gray-700 rounded-full" />
                 {courseData?.courseClass && (
                   <div className="flex items-center gap-2">
@@ -772,41 +771,10 @@ const CoursePanelPage = () => {
                   <div className="bg-gray-900 p-5 rounded-2xl shadow-sm border border-gray-800">
                     <div className="flex flex-wrap justify-between items-start gap-4 mb-4">
                       <div>
-                        {/* <div className="flex gap-2 mb-2 text-xs text-gray-600 dark:text-gray-400">
-                          <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-white/10 font-medium">
-                            {activeTab === "videos" ? "Lesson" : ""}{" "}
-                            {allVideos.findIndex(
-                              (v) => v.id === currentVideo?.id
-                            ) + 1 || 1}
-                          </span>
-                          {currentVideo?.duration && (
-                            <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-white/10 font-medium">
-                              {currentVideo.duration}
-                            </span>
-                          )}
-                        </div> */}
                         <h2 className="text-2xl font-bold leading-tight">
                           {currentVideo?.title || "Select a lesson"}
                         </h2>
                       </div>
-                      {/* <div className="flex gap-2">
-                        <button
-                          className="size-10 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                          title="Previous Lesson"
-                        >
-                          <span className="material-symbols-outlined">
-                            skip_previous
-                          </span>
-                        </button>
-                        <button
-                          className="size-10 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                          title="Next Lesson"
-                        >
-                          <span className="material-symbols-outlined">
-                            skip_next
-                          </span>
-                        </button>
-                      </div> */}
                     </div>
                     <p className="text-gray-400 text-sm leading-relaxed line-clamp-3">
                       {courseData?.description ||
@@ -881,15 +849,6 @@ const CoursePanelPage = () => {
                               >
                                 {video.title}
                               </div>
-                              {/* <div
-                                className={`text-xs mt-0.5 ${
-                                  isActive
-                                    ? "text-blue-300/80"
-                                    : "text-gray-400"
-                                }`}
-                              >
-                                {video.duration || "-"}
-                              </div> */}
                             </button>
                           </div>
                         );
@@ -969,7 +928,6 @@ const CoursePanelPage = () => {
                     const classDate = liveClass?.classTiming ? new Date(liveClass.classTiming) : null;
                     const now = new Date();
                     const isPast = classDate && classDate < now;
-                    const isUpcoming = classDate && classDate > now;
                     const isToday = classDate && classDate.toDateString() === now.toDateString();
                     
                     return (
@@ -1109,9 +1067,6 @@ const CoursePanelPage = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xl font-bold">Assessments</h3>
-                  {/* <span className="text-sm font-bold text-blue-600">
-                    View All
-                  </span> */}
                 </div>
                 {renderTests()}
               </div>

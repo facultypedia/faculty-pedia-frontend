@@ -25,7 +25,7 @@ class AlertStore {
   addAlert(alert) {
     const id = Date.now() + Math.random();
     const newAlert = { ...alert, id };
-    this.alerts.push(newAlert);
+    this.alerts = [...this.alerts, newAlert];
     this.notify();
     return id;
   }
@@ -261,33 +261,5 @@ export const confirmAlert = (options) => {
   });
 };
 
-// Additional utility functions for different alert types
-export const showAlert = (message, type = 'info', options = {}) => {
-  return confirmAlert({
-    message,
-    type,
-    showCancel: false,
-    confirmText: 'OK',
-    ...options
-  });
-};
-
-export const showSuccess = (message, options = {}) => {
-  return showAlert(message, 'success', { title: 'Success', ...options });
-};
-
-export const showError = (message, options = {}) => {
-  return showAlert(message, 'error', { title: 'Error', ...options });
-};
-
-export const showWarning = (message, options = {}) => {
-  return showAlert(message, 'warning', { title: 'Warning', ...options });
-};
-
-export const showInfo = (message, options = {}) => {
-  return showAlert(message, 'info', { title: 'Information', ...options });
-};
-
 // Export the container component (add this to your main App or Layout)
 export { AlertContainer };
-export default CustomAlert;

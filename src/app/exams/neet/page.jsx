@@ -1,26 +1,13 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import OneToOneLiveClassesCarousel from "@/components/OneToOne/OneToOneLiveClassesCarousel";
 import Banner from "@/components/Common/Banner";
 import CourseCarousel from "@/components/Courses/CourseCarousal";
 import EducatorsCarousel from "@/components/Educator/EducatorsCarousel";
-import OneToOnePPHCarousel from "@/components/OneToOne/OneToOnePPHCarousel";
 import PostCarousel from "@/components/Posts/PostsCarousal";
 import UpcomingWebinarCarousel from "@/components/Webinars/UpcomingWebinarCarousel";
 import TestSeriesCarousel from "@/components/Exams/IIT-JEE/TestSeriesCarousel";
-import ExamLoader from "@/components/others/examLoader";
+
+export const metadata = { title: "NEET" };
 
 const NeetPage = () => {
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (isLoading) return <ExamLoader />;
-
   return (
     <>
       <Banner

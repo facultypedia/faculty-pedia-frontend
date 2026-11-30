@@ -155,6 +155,7 @@ const PostCard = ({ post, activeSpecialization }) => {
                 src={avatarSrc}
                 alt={educator?.fullName || "Educator"}
                 fill
+                sizes="40px"
                 className="object-cover"
                 onError={() => setAvatarSrc(EDUCATOR_FALLBACK_IMAGE)}
               />
@@ -274,6 +275,7 @@ const PostCard = ({ post, activeSpecialization }) => {
                           src={coverImage}
                           alt={title}
                           fill
+                          sizes="(max-width: 768px) 100vw, 720px"
                           className="object-cover"
                         />
                       </div>

@@ -7,6 +7,8 @@ export const queryKeys = {
     all: ["courses"] as const,
     byId: (id: string) => ["courses", id] as const,
     byEducator: (educatorId: string) => ["courses", "educator", educatorId] as const,
+    bySpecialization: (specialization: string) => ["courses", "specialization", specialization] as const,
+    list: (params: Record<string, unknown>) => ["courses", "list", params] as const,
   },
   testSeries: {
     all: ["testSeries"] as const,
@@ -23,6 +25,7 @@ export const queryKeys = {
     all: ["educators"] as const,
     byId: (id: string) => ["educators", id] as const,
     profile: (id: string) => ["educators", id, "profile"] as const,
+    bySpecialization: (specialization: string) => ["educators", "specialization", specialization] as const,
   },
   student: {
     byId: (id: string) => ["student", id] as const,

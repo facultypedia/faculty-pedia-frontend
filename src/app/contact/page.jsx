@@ -1,5 +1,3 @@
-﻿"use client";
-
 import React from "react";
 import { FiMail, FiPhone, FiGlobe, FiUsers, FiBookOpen, FiCheckCircle } from "react-icons/fi";
 import { IoLogoWhatsapp } from "react-icons/io";
@@ -9,6 +7,8 @@ import {
   FaYoutube,
   FaLinkedinIn,
 } from "react-icons/fa";
+
+export const metadata = { title: "Contact Us" };
 
 const contactMethods = [
   {

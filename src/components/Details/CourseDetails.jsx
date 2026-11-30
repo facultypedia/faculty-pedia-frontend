@@ -1,9 +1,10 @@
 "use client";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/context/AuthContext";
-import { getYouTubeEmbedUrl, getVimeoEmbedUrl, resolveAssetUrl } from "@/lib/media";
+import { getYouTubeEmbedUrl, getVimeoEmbedUrl, pickImageUrl } from "@/lib/media";
 import { formatDate } from "@/utils/dateFormatter";
 import { useRouter } from "next/navigation";
 import ClassCard from "./ClassCard";
@@ -32,7 +33,6 @@ import {
   FaChair,
   FaGraduationCap,
 } from "react-icons/fa";
-import { FiShare2 } from "react-icons/fi";
 import { getCourseById } from "../server/course.routes";
 import { getEducatorProfile } from "../server/educators.routes";
 import CourseLoader from "../others/courseLoader";
@@ -40,16 +40,16 @@ import EnrollButton from "../Common/EnrollButton";
 import ShareButton from "@/components/Common/ShareButton";
 import VimeoPlayer from "@/components/Common/VimeoPlayer";
 import { createItemReview } from "../server/reviews.routes";
+import CourseTypeBadge from "@/components/Courses/CourseTypeBadge";
+import FreeDemoBanner from "@/components/DemoRequest/FreeDemoBanner";
+import { COURSE_TYPE_LABELS, normalizeCourseType } from "@/lib/course-type";
+
+const EMPTY_ARRAY = [];
 
 const CourseDetails = ({ id }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("overview");
   const [isEnrolled, setIsEnrolled] = useState(false);
-  const [showCoursePanel, setShowCoursePanel] = useState(false);
-  const [panelTab, setPanelTab] = useState("videos");
-  const [selectedTopic, setSelectedTopic] = useState("");
-  const [selectedVideo, setSelectedVideo] = useState(null);
-  const coursePanelRef = useRef(null);
 
   const getIntroEmbedUrl = (url) => getYouTubeEmbedUrl(url) ?? getVimeoEmbedUrl(url);
 
@@ -90,14 +90,14 @@ const CourseDetails = ({ id }) => {
     ? course.testSeries
     : [];
 
-  const { data: courseTests = [], isLoading: testsLoading } = useQuery({
+  const { data: courseTests = EMPTY_ARRAY, isLoading: testsLoading } = useQuery({
     queryKey: queryKeys.testSeries.byCourse(courseId),
     queryFn: async () => {
       const res = await getTestSeriesByCourse(courseId);
       const list = res?.testSeries || res?.data?.testSeries || res || [];
       return Array.isArray(list) ? list : [];
     },
-    enabled: !!courseId && initialTestSeries.length === 0,
+    enabled: !!courseId && (!!course || /^[0-9a-fA-F]{24}$/.test(String(courseId))) && initialTestSeries.length === 0,
     initialData: initialTestSeries.length > 0 ? initialTestSeries : undefined,
   });
   const [reviewRating, setReviewRating] = useState(5);
@@ -107,23 +107,6 @@ const CourseDetails = ({ id }) => {
   const [showReviewSuccess, setShowReviewSuccess] = useState(false);
   const [playIntro, setPlayIntro] = useState(false);
 
-
-  const groupedVideos = useMemo(() => {
-    const groups = {};
-    if (course?.videos && Array.isArray(course.videos)) {
-      course.videos.forEach((video) => {
-        const topic =
-          (video?.topic || video?.subject || "General").trim() || "General";
-        if (!groups[topic]) {
-          groups[topic] = [];
-        }
-        groups[topic].push(video);
-      });
-    }
-    return groups;
-  }, [course?.videos]);
-
-  const topics = useMemo(() => Object.keys(groupedVideos), [groupedVideos]);
 
   const hasTestSeries = useMemo(
     () => Array.isArray(courseTests) && courseTests.length > 0,
@@ -152,46 +135,10 @@ const CourseDetails = ({ id }) => {
   }, [course, studentId]);
 
   useEffect(() => {
-    if (topics.length === 0) {
-      if (selectedTopic !== "" || selectedVideo !== null) {
-        setSelectedTopic("");
-        setSelectedVideo(null);
-      }
-      return;
-    }
-
-    const nextTopic = topics.includes(selectedTopic)
-      ? selectedTopic
-      : topics[0];
-    const nextVideo = groupedVideos[nextTopic]?.[0] || null;
-
-    if (nextTopic !== selectedTopic) {
-      setSelectedTopic(nextTopic);
-    }
-    if (nextVideo !== selectedVideo) {
-      setSelectedVideo(nextVideo || null);
-    }
-  }, [topics, groupedVideos]);
-
-  useEffect(() => {
     if (activeTab === "tests" && !hasTestSeries) {
       setActiveTab("overview");
     }
   }, [activeTab, hasTestSeries]);
-
-
-  const assets = useMemo(() => {
-    if (
-      Array.isArray(course?.studyMaterials) &&
-      course.studyMaterials.length > 0
-    ) {
-      return course.studyMaterials;
-    }
-    if (Array.isArray(course?.assetsLinks) && course.assetsLinks.length > 0) {
-      return course.assetsLinks;
-    }
-    return [];
-  }, [course?.studyMaterials, course?.assetsLinks]);
 
   if (loading) {
     return <CourseLoader />;
@@ -265,20 +212,10 @@ const CourseDetails = ({ id }) => {
     router.push(`/course-panel${query}`);
   };
 
-  const handleTopicChange = (value) => {
-    setSelectedTopic(value);
-    const firstVideo = groupedVideos[value]?.[0] || null;
-    setSelectedVideo(firstVideo);
-  };
-
-  const handleVideoSelect = (video) => {
-    setSelectedVideo(video);
-  };
-
-  const courseTypeValue = (course?.courseType || "").toString().toLowerCase();
-  const isOneToOne = courseTypeValue === "one-to-one" || courseTypeValue === "oto";
-  const isOneToAll = courseTypeValue === "one-to-all" || courseTypeValue === "ota";
-  const courseTypeLabel = isOneToAll ? "One to All" : isOneToOne ? "One to One" : "Course";
+  const courseTypeKey = normalizeCourseType(course?.courseType);
+  const isOneToOne = courseTypeKey === "one-to-one";
+  const isOneToAll = courseTypeKey === "one-to-all";
+  const courseTypeLabel = courseTypeKey ? COURSE_TYPE_LABELS[courseTypeKey] : null;
 
   const resolveEducator = () => {
     const candidates = [course?.educatorID, course?.educatorId, course?.educator];
@@ -306,7 +243,7 @@ const CourseDetails = ({ id }) => {
   const enrollPct = maxStudents ? Math.min(100, Math.round((enrolledCount / maxStudents) * 100)) : 0;
 
   const heroImage =
-    course.image || course.courseThumbnail || "/images/placeholders/card-16x9.svg";
+    pickImageUrl(course.image) || pickImageUrl(course.courseThumbnail) || "/images/placeholders/card-16x9.svg";
 
 
   const ratingValue = Number(course.rating || course.averageRating || 0);
@@ -385,10 +322,13 @@ const CourseDetails = ({ id }) => {
             {/* Hero Section */}
             <section>
               <div className="relative overflow-hidden rounded-2xl aspect-video shadow-xl group">
-                <img
-                  alt={course.title}
-                  className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
+                <Image
                   src={heroImage}
+                  alt={course.title || "Course"}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover transform transition-transform duration-700 group-hover:scale-105"
                 />
                 {/* Overlay — hidden entirely on mobile, shown sm+ */}
                 <div className="hidden sm:flex absolute inset-0 bg-linear-to-t from-slate-900/90 via-slate-900/40 to-transparent flex-col justify-end p-5 lg:p-6">
@@ -409,9 +349,15 @@ const CourseDetails = ({ id }) => {
                         {cls}
                       </span>
                     ))}
-                    <span className="bg-white/20 text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
-                      {courseTypeLabel}
-                    </span>
+                    {courseTypeLabel && (
+                      <span
+                        className={`${
+                          isOneToOne ? "bg-purple-600" : "bg-emerald-600"
+                        } text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider`}
+                      >
+                        {courseTypeLabel}
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-white font-bold leading-tight sm:text-xl lg:text-3xl xl:text-4xl line-clamp-3">
                     {course.title}
@@ -454,9 +400,7 @@ const CourseDetails = ({ id }) => {
                     {cls}
                   </span>
                 ))}
-                <span className="bg-slate-200 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide">
-                  {courseTypeLabel}
-                </span>
+                <CourseTypeBadge courseType={course.courseType} className="py-0.5! text-[10px]!" />
               </div>
             </section>
 
@@ -510,7 +454,12 @@ const CourseDetails = ({ id }) => {
                 <FaCalendarAlt className="text-[#954000] text-base sm:text-xl" />
                 <div>
                   <p className="text-[9px] sm:text-[10px] uppercase font-bold text-[#424656] dark:text-gray-400 tracking-wider mb-0.5">Timeline</p>
-                  <p className="font-bold text-xs sm:text-sm leading-snug line-clamp-2">{course.courseDuration || `${formatDate(course.startDate)} – ${formatDate(course.endDate)}`}</p>
+                  <p className="font-bold text-xs sm:text-sm leading-snug line-clamp-2">
+                    {course.courseDuration ||
+                      (isOneToOne || !course.startDate
+                        ? "Flexible schedule"
+                        : `${formatDate(course.startDate)} – ${formatDate(course.endDate)}`)}
+                  </p>
                 </div>
               </div>
               <div className="bg-[#f2f4f6] dark:bg-gray-800 p-3 sm:p-4 rounded-xl flex flex-col gap-2 sm:gap-3">
@@ -530,6 +479,24 @@ const CourseDetails = ({ id }) => {
                 </div>
               </div>
             </section>
+
+            {/* Ask for Free Demo */}
+            {!isEnrolled && resolvedEducatorId && (
+              <FreeDemoBanner
+                context={{
+                  educatorId: resolvedEducatorId,
+                  educatorName,
+                  courseId: course._id || course.id,
+                  courseName: course.title,
+                  examCategories: Array.isArray(course.specialization)
+                    ? course.specialization
+                    : course.specialization
+                    ? [course.specialization]
+                    : [],
+                  defaultCourseType: isOneToOne ? "one-to-one" : isOneToAll ? "one-to-all" : null,
+                }}
+              />
+            )}
 
             {/* Sticky Tabs */}
             <nav className="flex gap-4 sm:gap-6 overflow-x-auto hide-scrollbar border-b border-[#c2c6d8]/30 dark:border-gray-700/30 sticky top-16 lg:top-0 bg-[#f7f9fb]/80 dark:bg-gray-950/80 backdrop-blur-md z-40 py-2 -mx-3 px-3 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0">

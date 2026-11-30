@@ -1,7 +1,7 @@
-﻿"use client";
-
 import React from "react";
 import { FiMail, FiPhone, FiMapPin } from "react-icons/fi";
+
+export const metadata = { title: "Terms & Conditions" };
 
 const sections = [
   {

@@ -2,13 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  FiBookOpen,
-  FiSearch,
-  FiLayers,
-  FiClock,
-  FiCheckCircle,
-} from "react-icons/fi";
+import { FiBookOpen, FiSearch } from "react-icons/fi";
 import CourseCard from "./CourseCard";
 
 const clampPercent = (value) => {

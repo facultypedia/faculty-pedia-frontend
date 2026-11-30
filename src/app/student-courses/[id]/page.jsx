@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getCourseForStudent } from "@/components/server/student/student.routes";
-import toast from "react-hot-toast";
 import {
   FiCalendar,
   FiClock,
@@ -14,13 +13,57 @@ import {
   FiStar,
   FiBookOpen,
   FiTarget,
-  FiDollarSign,
   FiPlay,
   FiExternalLink,
   FiDownload,
   FiUsers,
 } from "react-icons/fi";
 import Image from "next/image";
+import { isOneToOneCourse } from "@/lib/course-type";
+
+const formatDate = (dateStr) => {
+  try {
+    return new Date(dateStr).toLocaleDateString("en-IN", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch (e) {
+    return "Invalid Date";
+  }
+};
+
+const formatTime = (timeStr) => {
+  try {
+    // If it's already formatted, return as is
+    if (timeStr.includes("AM") || timeStr.includes("PM")) {
+      return timeStr;
+    }
+
+    // Handle different time formats
+    if (timeStr.includes(":")) {
+      const [hours, minutes] = timeStr.split(":");
+      const hour = parseInt(hours);
+      const ampm = hour >= 12 ? "PM" : "AM";
+      const displayHour = hour % 12 || 12;
+      return `${displayHour}:${minutes} ${ampm}`;
+    }
+    return timeStr;
+  } catch (e) {
+    return timeStr;
+  }
+};
+
+const isClassAvailable = (classDate) => {
+  const currentDate = new Date();
+  const scheduleDate = new Date(classDate);
+
+  // Reset time to start of day for accurate comparison
+  currentDate.setHours(0, 0, 0, 0);
+  scheduleDate.setHours(0, 0, 0, 0);
+
+  return currentDate >= scheduleDate;
+};
 
 const StudentCourseDetail = () => {
   const params = useParams();
@@ -77,61 +120,6 @@ const StudentCourseDetail = () => {
 
     fetchCourse();
   }, [id, studentId]);
-
-  const formatDate = (dateStr) => {
-    try {
-      return new Date(dateStr).toLocaleDateString("en-IN", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    } catch (e) {
-      return "Invalid Date";
-    }
-  };
-
-  const formatTime = (timeStr) => {
-    try {
-      // If it's already formatted, return as is
-      if (timeStr.includes("AM") || timeStr.includes("PM")) {
-        return timeStr;
-      }
-
-      // Handle different time formats
-      if (timeStr.includes(":")) {
-        const [hours, minutes] = timeStr.split(":");
-        const hour = parseInt(hours);
-        const ampm = hour >= 12 ? "PM" : "AM";
-        const displayHour = hour % 12 || 12;
-        return `${displayHour}:${minutes} ${ampm}`;
-      }
-      return timeStr;
-    } catch (e) {
-      return timeStr;
-    }
-  };
-
-  const isClassAvailable = (classDate) => {
-    const currentDate = new Date();
-    const scheduleDate = new Date(classDate);
-
-    // Reset time to start of day for accurate comparison
-    currentDate.setHours(0, 0, 0, 0);
-    scheduleDate.setHours(0, 0, 0, 0);
-
-    return currentDate >= scheduleDate;
-  };
-
-  const isTestAvailable = (testDate) => {
-    const currentDate = new Date();
-    const scheduleDate = new Date(testDate);
-
-    // Reset time to start of day for accurate comparison
-    currentDate.setHours(0, 0, 0, 0);
-    scheduleDate.setHours(0, 0, 0, 0);
-
-    return currentDate >= scheduleDate;
-  };
 
   if (loading) {
     return (
@@ -273,6 +261,7 @@ const StudentCourseDetail = () => {
                     src={course.image.url}
                     alt={course.title}
                     fill
+                    sizes="(max-width: 1024px) 100vw, 66vw"
                     className="object-cover"
                   />
                 </div>
@@ -300,14 +289,23 @@ const StudentCourseDetail = () => {
                 </div>
 
                 {/* Quick Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                    <FiCalendar className="w-6 h-6 text-blue-600 mx-auto mb-1" />
-                    <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">Start Date</p>
-                    <p className="font-semibold text-gray-900 dark:text-gray-100 text-sm">
-                      {formatDate(course.startDate)}
-                    </p>
-                  </div>
+                <div
+                  className={`grid gap-4 ${
+                    isOneToOneCourse(course)
+                      ? "grid-cols-1 sm:grid-cols-3"
+                      : "grid-cols-2 md:grid-cols-4"
+                  }`}
+                >
+                  {/* 1-1 courses are scheduled individually — no fixed start date */}
+                  {!isOneToOneCourse(course) && (
+                    <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                      <FiCalendar className="w-6 h-6 text-blue-600 mx-auto mb-1" />
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">Start Date</p>
+                      <p className="font-semibold text-gray-900 dark:text-gray-100 text-sm">
+                        {formatDate(course.startDate)}
+                      </p>
+                    </div>
+                  )}
                   <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <FiClock className="w-6 h-6 text-green-600 mx-auto mb-1" />
                     <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">End Date</p>
@@ -346,6 +344,7 @@ const StudentCourseDetail = () => {
                         src={course.educatorId.image.url}
                         alt={`${course.educatorId.firstName} ${course.educatorId.lastName}`}
                         fill
+                        sizes="48px"
                         className="object-cover rounded-full"
                       />
                     </div>
@@ -564,10 +563,10 @@ const StudentCourseDetail = () => {
                         </div>
 
                         <div className="flex-shrink-0">
-                          {isTestAvailable(test.startDate) ? (
+                          {isClassAvailable(test.startDate) ? (
                             <button
                               onClick={() => {
-                                router.push(`/live-test/${test._id}/attend`);
+                                router.push(`/test-panel/${test._id}`);
                               }}
                               className="inline-flex items-center px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
                             >

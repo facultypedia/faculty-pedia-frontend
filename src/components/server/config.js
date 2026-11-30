@@ -40,13 +40,6 @@ const getBaseURL = () => {
     return "https://api.facultypedia.com";
   }
 
-  if (isProduction && inferredApiFromHost) {
-    console.warn(
-      "NEXT_PUBLIC_BASE_URL is not set in production; using inferred API URL"
-    );
-    return inferredApiFromHost;
-  }
-
   if (isProduction) {
     const sameOriginFallback =
       typeof window !== "undefined" ? window.location.origin : null;
@@ -114,9 +107,6 @@ API_CLIENT.interceptors.response.use(
         !isEnrollmentAuth; // Not an enrollment action
 
       if (isCriticalAuthFailure && !isOnLoginPage) {
-        console.log(
-          "Critical auth failure - token expired or invalid, redirecting to login"
-        );
         localStorage.removeItem("faculty-pedia-auth-token");
         localStorage.removeItem("faculty-pedia-student-data");
         localStorage.removeItem("faculty-pedia-educator-data");
